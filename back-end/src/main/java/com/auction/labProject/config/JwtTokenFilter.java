@@ -1,0 +1,111 @@
+package com.auction.labProject.config;
+
+import com.auction.labProject.entity.User;
+import com.auction.labProject.repository.UserRepository;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
+import org.springframework.stereotype.Component;
+import org.springframework.web.filter.OncePerRequestFilter;
+
+import java.io.IOException;
+import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
+
+@Slf4j
+@Component
+public class JwtTokenFilter extends OncePerRequestFilter {
+
+    private static final String AUTH_HEADER = "Authorization";
+    private static final String BEARER_PREFIX = "Bearer ";
+
+    private final JwtTokenUtil jwtTokenUtil;
+    private final UserRepository userRepository;
+
+    public JwtTokenFilter(JwtTokenUtil jwtTokenUtil, UserRepository userRepository) {
+        this.jwtTokenUtil = jwtTokenUtil;
+        this.userRepository = userRepository;
+    }
+
+    @Override
+    protected void doFilterInternal(HttpServletRequest request,
+                                    HttpServletResponse response,
+                                    FilterChain chain)
+            throws ServletException, IOException {
+
+        try {
+            final String header = request.getHeader(AUTH_HEADER);
+
+            if (header == null || !header.startsWith(BEARER_PREFIX)) {
+                chain.doFilter(request, response);
+                return;
+            }
+
+            final String token = header.substring(BEARER_PREFIX.length()).trim();
+
+            if (jwtTokenUtil.validateToken(token)) {
+                authenticateUser(token, request);
+            }
+
+        } catch (Exception ex) {
+            log.error("JWT authentication failed", ex);
+            SecurityContextHolder.clearContext();
+            response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Authentication failed");
+            return;
+        }
+
+        chain.doFilter(request, response);
+    }
+
+    private void authenticateUser(String token, HttpServletRequest request) {
+        String email = jwtTokenUtil.extractUsername(token);
+
+        userRepository.findByEmail(email)
+                .ifPresent(user -> {
+                    List<GrantedAuthority> authorities = Collections.singletonList(
+                            new SimpleGrantedAuthority("ROLE_" + user.getRole().name())
+                    );
+
+                    UsernamePasswordAuthenticationToken authentication =
+                            new UsernamePasswordAuthenticationToken(
+                                    user, // Principal (better to use User object than just email)
+                                    null, // Credentials
+                                    authorities
+                            );
+
+                    authentication.setDetails(
+                            new WebAuthenticationDetailsSource().buildDetails(request)
+                    );
+
+                    SecurityContextHolder.getContext().setAuthentication(authentication);
+                });
+    }
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        String path = request.getServletPath();
+        String method = request.getMethod();
+
+        // Exclude all /api/auth paths (login, signup, etc)
+        if (path.startsWith("/api/auth")) {
+            return true;
+        }
+
+        // Exclude POST /api/users (user creation) from JWT filtering
+        if (path.equals("/api/users") && method.equalsIgnoreCase("POST")) {
+            return true;
+        }
+
+        // Otherwise filter the request
+        return false;
+    }
+
+
+}

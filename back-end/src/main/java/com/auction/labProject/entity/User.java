@@ -21,6 +21,7 @@ public class User {
     private String lastName;
     private String username;
     private String email;
+    @Column(name = "password_hash", nullable = false)
     private String passwordHash;
     private String phone;
     private LocalDate dob;
@@ -145,4 +146,26 @@ public class User {
     public void setCreatedAt(Timestamp createdAt) {
         this.createdAt = createdAt;
     }
+
+    public String getRefreshToken() {
+        return refreshToken;
+    }
+
+    public void setRefreshToken(String refreshToken) {
+        this.refreshToken = refreshToken;
+    }
+
+    public Timestamp getRefreshTokenExpiry() {
+        return refreshTokenExpiry;
+    }
+
+    public void setRefreshTokenExpiry(Timestamp refreshTokenExpiry) {
+        this.refreshTokenExpiry = refreshTokenExpiry;
+    }
+
+    @Column(name = "refresh_token")
+    private String refreshToken;
+
+    @Column(name = "refresh_token_expiry")
+    private Timestamp refreshTokenExpiry;
 }
