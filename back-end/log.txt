@@ -1,0 +1,94 @@
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] -----------------------< com.auction:labProject >-----------------------
+[INFO] Building labProject 0.0.1-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] >>> spring-boot:3.4.5:run (default-cli) > test-compile @ labProject >>>
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ labProject ---
+[INFO] Copying 1 resource from src\main\resources to target\classes
+[INFO] Copying 0 resource from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ labProject ---
+[INFO] Recompiling the module because of added or removed source files.
+[INFO] Compiling 42 source files with javac [debug parameters release 21] to target\classes
+[INFO] /C:/FinalWebProject/VintageAuction/back-end/src/main/java/com/auction/labProject/config/JwtTokenUtil.java: C:\FinalWebProject\VintageAuction\back-end\src\main\java\com\auction\labProject\config\JwtTokenUtil.java uses or overrides a deprecated API.
+[INFO] /C:/FinalWebProject/VintageAuction/back-end/src/main/java/com/auction/labProject/config/JwtTokenUtil.java: Recompile with -Xlint:deprecation for details.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ labProject ---
+[INFO] skip non existing resourceDirectory C:\FinalWebProject\VintageAuction\back-end\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ labProject ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 1 source file with javac [debug parameters release 21] to target\test-classes
+[INFO] 
+[INFO] <<< spring-boot:3.4.5:run (default-cli) < test-compile @ labProject <<<
+[INFO] 
+[INFO] 
+[INFO] --- spring-boot:3.4.5:run (default-cli) @ labProject ---
+[INFO] Attaching agents: []
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.4.5)
+
+2025-05-26T17:30:34.756+03:00  INFO 33432 --- [labProject] [  restartedMain] c.a.labProject.LabProjectApplication     : Starting LabProjectApplication using Java 21.0.7 with PID 33432 (C:\FinalWebProject\VintageAuction\back-end\target\classes started by fasik in C:\FinalWebProject\VintageAuction\back-end)
+2025-05-26T17:30:34.757+03:00  INFO 33432 --- [labProject] [  restartedMain] c.a.labProject.LabProjectApplication     : No active profile set, falling back to 1 default profile: "default"
+2025-05-26T17:30:34.788+03:00  INFO 33432 --- [labProject] [  restartedMain] .e.DevToolsPropertyDefaultsPostProcessor : Devtools property defaults active! Set 'spring.devtools.add-properties' to 'false' to disable
+2025-05-26T17:30:34.788+03:00  INFO 33432 --- [labProject] [  restartedMain] .e.DevToolsPropertyDefaultsPostProcessor : For additional web related logging consider setting the 'logging.level.web' property to 'DEBUG'
+2025-05-26T17:30:35.399+03:00  INFO 33432 --- [labProject] [  restartedMain] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2025-05-26T17:30:35.448+03:00  INFO 33432 --- [labProject] [  restartedMain] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 43 ms. Found 6 JPA repository interfaces.
+2025-05-26T17:30:35.880+03:00  INFO 33432 --- [labProject] [  restartedMain] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat initialized with port 8081 (http)
+2025-05-26T17:30:35.891+03:00  INFO 33432 --- [labProject] [  restartedMain] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2025-05-26T17:30:35.892+03:00  INFO 33432 --- [labProject] [  restartedMain] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/10.1.40]
+2025-05-26T17:30:35.938+03:00  INFO 33432 --- [labProject] [  restartedMain] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring embedded WebApplicationContext
+2025-05-26T17:30:35.939+03:00  INFO 33432 --- [labProject] [  restartedMain] w.s.c.ServletWebServerApplicationContext : Root WebApplicationContext: initialization completed in 1150 ms
+2025-05-26T17:30:36.055+03:00  INFO 33432 --- [labProject] [  restartedMain] o.hibernate.jpa.internal.util.LogHelper  : HHH000204: Processing PersistenceUnitInfo [name: default]
+2025-05-26T17:30:36.088+03:00  INFO 33432 --- [labProject] [  restartedMain] org.hibernate.Version                    : HHH000412: Hibernate ORM core version 6.6.13.Final
+2025-05-26T17:30:36.138+03:00  INFO 33432 --- [labProject] [  restartedMain] o.h.c.internal.RegionFactoryInitiator    : HHH000026: Second-level cache disabled
+2025-05-26T17:30:36.327+03:00  INFO 33432 --- [labProject] [  restartedMain] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2025-05-26T17:30:36.347+03:00  INFO 33432 --- [labProject] [  restartedMain] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2025-05-26T17:30:36.482+03:00  INFO 33432 --- [labProject] [  restartedMain] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection org.postgresql.jdbc.PgConnection@1184f820
+2025-05-26T17:30:36.483+03:00  INFO 33432 --- [labProject] [  restartedMain] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2025-05-26T17:30:36.527+03:00  INFO 33432 --- [labProject] [  restartedMain] org.hibernate.orm.connections.pooling    : HHH10001005: Database info:
+	Database JDBC URL [Connecting through datasource 'HikariDataSource (HikariPool-1)']
+	Database driver: undefined/unknown
+	Database version: 17.4
+	Autocommit mode: undefined/unknown
+	Isolation level: undefined/unknown
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+2025-05-26T17:30:37.300+03:00  INFO 33432 --- [labProject] [  restartedMain] o.h.e.t.j.p.i.JtaPlatformInitiator       : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2025-05-26T17:30:37.360+03:00  INFO 33432 --- [labProject] [  restartedMain] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2025-05-26T17:30:37.568+03:00  INFO 33432 --- [labProject] [  restartedMain] o.s.d.j.r.query.QueryEnhancerFactory     : Hibernate is in classpath; If applicable, HQL parser will be used.
+2025-05-26T17:30:38.191+03:00  WARN 33432 --- [labProject] [  restartedMain] JpaBaseConfiguration$JpaWebConfiguration : spring.jpa.open-in-view is enabled by default. Therefore, database queries may be performed during view rendering. Explicitly configure spring.jpa.open-in-view to disable this warning
+2025-05-26T17:30:38.205+03:00  WARN 33432 --- [labProject] [  restartedMain] .s.s.UserDetailsServiceAutoConfiguration : 
+
+Using generated security password: acc0fcea-f325-4a90-9ebf-9e012065379d
+
+This generated password is for development use only. Your security configuration must be updated before running your application in production.
+
+2025-05-26T17:30:38.209+03:00  INFO 33432 --- [labProject] [  restartedMain] r$InitializeUserDetailsManagerConfigurer : Global AuthenticationManager configured with UserDetailsService bean with name inMemoryUserDetailsManager
+2025-05-26T17:30:38.642+03:00  INFO 33432 --- [labProject] [  restartedMain] o.s.b.d.a.OptionalLiveReloadServer       : LiveReload server is running on port 35729
+2025-05-26T17:30:38.669+03:00  INFO 33432 --- [labProject] [  restartedMain] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat started on port 8081 (http) with context path '/'
+2025-05-26T17:30:38.677+03:00  INFO 33432 --- [labProject] [  restartedMain] c.a.labProject.LabProjectApplication     : Started LabProjectApplication in 4.21 seconds (process running for 4.51)
+2025-05-26T17:35:24.422+03:00  WARN 33432 --- [labProject] [l-1 housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=3m17s815ms566µs).
+2025-05-26T17:42:31.754+03:00  WARN 33432 --- [labProject] [l-1 housekeeper] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=5m37s297ms637µs800ns).
+2025-05-26T17:42:46.167+03:00  INFO 33432 --- [labProject] [ionShutdownHook] o.s.b.w.e.tomcat.GracefulShutdown        : Commencing graceful shutdown. Waiting for active requests to complete
+2025-05-26T17:42:46.167+03:00  INFO 33432 --- [labProject] [tomcat-shutdown] o.s.b.w.e.tomcat.GracefulShutdown        : Graceful shutdown complete
+2025-05-26T17:42:46.182+03:00  INFO 33432 --- [labProject] [ionShutdownHook] j.LocalContainerEntityManagerFactoryBean : Closing JPA EntityManagerFactory for persistence unit 'default'
+2025-05-26T17:42:46.198+03:00  INFO 33432 --- [labProject] [ionShutdownHook] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Shutdown initiated...
+2025-05-26T17:42:46.198+03:00  INFO 33432 --- [labProject] [ionShutdownHook] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Shutdown completed.
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  12:17 min
+[INFO] Finished at: 2025-05-26T17:42:46+03:00
+[INFO] ------------------------------------------------------------------------

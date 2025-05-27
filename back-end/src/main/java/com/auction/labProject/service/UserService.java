@@ -2,12 +2,30 @@ package com.auction.labProject.service;
 
 import com.auction.labProject.entity.User;
 import com.auction.labProject.repository.UserRepository;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import com.auction.labProject.dto.UserDTO;
-import com.auction.labProject.config.SecurityConfig;
+import com.auction.labProject.dto.RegisterDTO;
+import com.auction.labProject.entity.enums.Role;
+import org.springframework.web.multipart.MultipartFile;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
+import java.io.IOException;
+import java.util.UUID;
 
+
+import com.auction.labProject.config.SecurityConfig;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.io.IOException;
+import java.nio.file.Files;
 import java.sql.Timestamp;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
@@ -58,6 +76,34 @@ public class UserService {
     public void deleteUser(Integer id) {  // Changed from Long to Integer
         userRepository.deleteById(id);
     }
+
+    public User registerUser(RegisterDTO dto) {
+        User user = new User();
+        user.setFirstName(dto.getFirstName());
+        user.setLastName(dto.getLastName());
+        user.setUsername(dto.getUsername());
+        user.setEmail(dto.getEmail());
+
+        // Encrypt and set passwordHash
+        String hashedPassword = passwordEncoder.encode(dto.getPassword());
+        user.setPasswordHash(hashedPassword);
+
+        user.setPhone(dto.getPhone());
+        user.setProfilePicture(dto.getProfilePicture());
+        user.setDob(dto.getDob());
+        user.setGender(dto.getGender());
+        user.setAddress(dto.getAddress());
+
+        // Set default role as BUYER (according to the entity default, or explicitly)
+        user.setRole(Role.BUYER);
+
+        // Set timestamp (optional)
+        user.setCreatedAt(new Timestamp(System.currentTimeMillis()));
+
+        return userRepository.save(user);
+    }
+
+
 
     public Optional<User> updateUser(Integer id, User updatedUser) {  // Changed from Long to Integer
         return userRepository.findById(id).map(existingUser -> {
@@ -110,4 +156,14 @@ public class UserService {
             userRepository.save(user);
         });
     }
+
+    public String saveProfilePicture(MultipartFile file) throws IOException {
+        // Save file somewhere, return the path or filename
+        String filename = UUID.randomUUID() + "_" + file.getOriginalFilename();
+        Path filepath = Paths.get("uploads").resolve(filename);
+        Files.createDirectories(filepath.getParent());
+        Files.copy(file.getInputStream(), filepath, StandardCopyOption.REPLACE_EXISTING);
+        return filepath.toString();
+    }
+
 }
