@@ -38,8 +38,8 @@ public class JwtTokenFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,
-                                    FilterChain chain)
-            throws ServletException, IOException {
+                                    FilterChain chain) throws ServletException, IOException {
+        log.info("JWT Filter processing request: {}", request.getRequestURI());
 
         try {
             final String header = request.getHeader(AUTH_HEADER);
@@ -67,17 +67,19 @@ public class JwtTokenFilter extends OncePerRequestFilter {
 
     private void authenticateUser(String token, HttpServletRequest request) {
         String email = jwtTokenUtil.extractUsername(token);
+        log.info("Extracted email from token: {}", email);
 
         userRepository.findByEmail(email)
-                .ifPresent(user -> {
+                .ifPresentOrElse(user -> {
+                    log.info("User found in DB: {}", user.getEmail());
                     List<GrantedAuthority> authorities = Collections.singletonList(
                             new SimpleGrantedAuthority("ROLE_" + user.getRole().name())
                     );
 
                     UsernamePasswordAuthenticationToken authentication =
                             new UsernamePasswordAuthenticationToken(
-                                    user, // Principal (better to use User object than just email)
-                                    null, // Credentials
+                                    user,
+                                    null,
                                     authorities
                             );
 
@@ -86,8 +88,11 @@ public class JwtTokenFilter extends OncePerRequestFilter {
                     );
 
                     SecurityContextHolder.getContext().setAuthentication(authentication);
+                }, () -> {
+                    log.warn("No user found with email: {}", email);
                 });
     }
+
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getServletPath();
@@ -103,9 +108,17 @@ public class JwtTokenFilter extends OncePerRequestFilter {
             return true;
         }
 
-        // Otherwise filter the request
-        return false;
-    }
 
+        if (path.equals("/api/auctions") && method.equalsIgnoreCase("GET")) {
+            return true;
+        }
+
+        if (path.equals("/api/users/register") && method.equalsIgnoreCase("POST")) {
+            return true;
+        }
+
+
+        return path.startsWith("/swagger-ui") || path.startsWith("/v3/api-docs");
+    }
 
 }

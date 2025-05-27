@@ -15,14 +15,21 @@ public class AuctionService {
         this.auctionRepository = auctionRepository;
     }
 
-    public List<Auction> getAllAuctions() {
-        return auctionRepository.findAll();
+
+    public List<Auction> getAllActiveAuctions() {
+        return auctionRepository.findAllActiveAuctions();
     }
 
-    public Optional<Auction> getAuctionById(Long id) {
+
+    public List<Auction> getActiveAuctionsByCategory(String categoryName) {
+        return auctionRepository.findActiveAuctionsByCategory(categoryName);
+    }
+
+    public Optional<Auction> getAuctionById(Integer id) {
         return auctionRepository.findById(id);
     }
 
+    // (Deprecated if you're using active auctions only)
     public List<Auction> getAuctionsByCategory(String categoryName) {
         return auctionRepository.findByCategoryName(categoryName);
     }
@@ -31,11 +38,11 @@ public class AuctionService {
         return auctionRepository.save(auction);
     }
 
-    public void deleteAuction(Long id) {
+    public void deleteAuction(Integer id) {
         auctionRepository.deleteById(id);
     }
 
-    public Optional<Auction> update(Long id, Auction auction) {
+    public Optional<Auction> update(Integer id, Auction auction) {
         return auctionRepository.findById(id)
                 .map(existingAuction -> {
                     existingAuction.setTitle(auction.getTitle());

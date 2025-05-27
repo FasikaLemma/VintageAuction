@@ -1,11 +1,8 @@
-import React, { useContext, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { AuthContext } from "../context/AuthContext";
 
 export const Register = () => {
   const navigate = useNavigate();
-  const { register } = useContext(AuthContext);
-
   const [formData, setFormData] = useState({
     name: "",
     fname: "",
@@ -26,6 +23,7 @@ export const Register = () => {
 
   const handleChange = (e) => {
     const { name, value, type, checked, files } = e.target;
+  
     if (type === "file") {
       const file = files[0];
       setFormData({
@@ -40,35 +38,71 @@ export const Register = () => {
       });
     }
   };
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-
-    if (!formData.name || !formData.email || !formData.password || !formData.confirmPassword) {
-      alert("Please fill in all required fields.");
-      return;
-    }
-
-    if (formData.password !== formData.confirmPassword) {
-      alert("Passwords do not match!");
-      return;
-    }
-
-    const newUser = {
-      id: Date.now(),
-      email: formData.email,
-      password: formData.password,
-      role: "user",
-      name: formData.name,
-    };
-
-    const success = register(newUser);
-    if (success) {
-      setIsModalOpen(true);
-    } else {
-      alert("User already exists!");
+  
+  useEffect(() => {
+  return () => {
+    if (formData.profilePicturePreview) {
+      URL.revokeObjectURL(formData.profilePicturePreview);
     }
   };
+}, [formData.profilePicturePreview]);
+
+  const handleSubmit = async (e) => {
+  e.preventDefault();
+
+  if (!formData.name || !formData.email || !formData.password || !formData.confirmPassword) {
+    alert("Please fill in all required fields.");
+    return;
+  }
+
+  if (formData.password !== formData.confirmPassword) {
+    alert("Passwords do not match!");
+    return;
+  }
+
+  try {
+    const formDataToSend = new FormData();
+    formDataToSend.append("firstName", formData.fname);
+    formDataToSend.append("lastName", formData.lname);  
+    formDataToSend.append("username", formData.name);  
+    formDataToSend.append("email", formData.email);
+    formDataToSend.append("password", formData.password);
+    formDataToSend.append("phone", formData.phone);
+    formDataToSend.append("dob", formData.dob);
+    formDataToSend.append("gender", formData.gender.toUpperCase());
+    formDataToSend.append("address", formData.address);
+    formDataToSend.append("agreeToTerms", formData.agreeToTerms);
+
+    if (formData.profilePicture) {
+      formDataToSend.append("profilePicture", formData.profilePicture);
+    }
+
+    const response = await fetch("http://localhost:8081/api/users/register", {
+      method: "POST",
+      body: formDataToSend,
+    });
+
+    let data;
+    try {
+      data = await response.json();
+    } catch (jsonError) {
+      throw new Error("Invalid JSON response from server");
+    }
+
+    console.log("API Response:", data);
+
+if (data.status === "success") {
+      setIsModalOpen(true);
+    } else {
+      alert("Registration failed: " + (data?.error || "Unknown error occurred."));
+    }
+
+  } catch (error) {
+    console.error("Registration error:", error);
+    alert("Something went wrong. Please try again.");
+  }
+};
+
 
   return (
     <div className="flex flex-col justify-center items-center min-h-screen bg-gradient-to-b from-[#4e3629] to-[#d2b48c] sticky overflow-hidden">
@@ -108,24 +142,37 @@ export const Register = () => {
             <label className="text-left font-bold text-[rgb(40,29,12)]">Profile Picture:</label>
             <input type="file" name="profilePicture" onChange={handleChange} className="p-3 rounded-full shadow-md border-none bg-white" />
             <label className="text-left font-bold text-[rgb(40,29,12)]">Date of Birth:</label>
-            <input type="date" name="dob" value={formData.dob} onChange={handleChange} className="p-3 rounded-full shadow-md border-none bg-white" required />
+            <input
+  type="date"
+  name="dob"
+  value={formData.dob} 
+  onChange={handleChange}
+  className="p-3 rounded-full shadow-md border-none bg-white"
+  required
+/>
             <label className="text-left font-bold text-[rgb(40,29,12)]">Gender:</label>
             <select name="gender" value={formData.gender} onChange={handleChange} required className="p-3 rounded-full shadow-md border-none bg-white">
               <option value="">Select Gender</option>
-              <option value="male">Male</option>
-              <option value="female">Female</option>
-              <option value="other">Other</option>
+              <option value="MALE">Male</option>
+              <option value="FEMALE">Female</option>
             </select>
             <label className="text-left font-bold text-[rgb(40,29,12)]">Address:</label>
             <input type="text" name="address" value={formData.address} onChange={handleChange} placeholder="Enter your address" className="p-3 rounded-full shadow-md border-none bg-white" />
             <div className="flex items-center gap-2">
-              <input type="checkbox" id="agreeToTerms" name="agreeToTerms" className="cursor-pointer w-4 h-4" checked={formData.agreeToTerms} onChange={handleChange} />
-              <label htmlFor="agreeToTerms" className="text-[rgb(40,29,12)] cursor-pointer mt-4">
-                I agree to the{" "}
-                <a href="/terms" className="text-navy font-bold hover:underline">Terms and Conditions</a> and{" "}
-                <a href="/privacy" className="text-navy font-bold hover:underline">Privacy Policy</a>.
-              </label>
-            </div>
+  <input
+    type="checkbox"
+    id="agreeToTerms"
+    name="agreeToTerms"
+    className="cursor-pointer w-4 h-4"
+    checked={formData.agreeToTerms}
+    onChange={handleChange}
+  />
+  <label htmlFor="agreeToTerms" className="text-[rgb(40,29,12)] cursor-pointer mt-4">
+    I agree to the{" "}
+    <a href="/terms" className="text-navy font-bold hover:underline">Terms and Conditions</a> and the{" "}
+    <a href="/privacy" className="text-navy font-bold hover:underline">Privacy Policy</a>.
+  </label>
+</div>
           </div>
 
           <div className="col-span-2">
@@ -136,6 +183,7 @@ export const Register = () => {
         </form>
       </div>
 
+
       {isModalOpen && (
         <div className="fixed inset-0 flex justify-center items-center bg-black bg-opacity-50">
           <div className="bg-white p-5 rounded-lg text-center">
@@ -144,11 +192,11 @@ export const Register = () => {
           </div>
         </div>
       )}
-
-      <footer className="w-full bg-[#503e35] text-white text-center py-4 fixed bottom-0">
-        <p>&copy; 2025 Vintage Auction. All rights reserved.</p>
-      </footer>
+<footer className="w-full bg-[#503e35] text-white text-center py-4 fixed bottom-0">
+      <p>&copy; 2025 Vintage Auction. All rights reserved.</p>
+    </footer>
     </div>
+
   );
 };
 

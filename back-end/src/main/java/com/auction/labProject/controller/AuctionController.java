@@ -1,5 +1,6 @@
 package com.auction.labProject.controller;
 
+import com.auction.labProject.dto.ApiResponse;
 import com.auction.labProject.entity.Auction;
 import com.auction.labProject.service.AuctionService;
 import org.springframework.http.MediaType;
@@ -12,6 +13,7 @@ import java.util.Optional;
 @RestController
 @RequestMapping(value = "/api/auctions", produces = MediaType.APPLICATION_JSON_VALUE)
 public class AuctionController {
+
     private final AuctionService auctionService;
 
     public AuctionController(AuctionService auctionService) {
@@ -19,34 +21,47 @@ public class AuctionController {
     }
 
     @GetMapping
-    public List<Auction> getAllAuctions() {
-        return auctionService.getAllAuctions();
+    public ResponseEntity<ApiResponse<List<Auction>>> getActiveAuctions(
+            @RequestParam(required = false) String category
+    ) {
+        List<Auction> auctions = (category != null && !category.trim().isEmpty())
+                ? auctionService.getActiveAuctionsByCategory(category.trim())
+                : auctionService.getAllActiveAuctions();
+
+        return ResponseEntity.ok(
+                new ApiResponse<>("success", "Auctions fetched successfully", auctions)
+        );
     }
 
     @GetMapping("/{id}")
-    public Optional<Auction> getAuctionById(@PathVariable Long id) {
-        return auctionService.getAuctionById(id);
+    public ResponseEntity<ApiResponse<Auction>> getAuctionById(@PathVariable Integer id) {
+        Optional<Auction> auction = auctionService.getAuctionById(id);
+        return auction.map(a -> ResponseEntity.ok(
+                        new ApiResponse<>("success", "Auction found", a)))
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
-    @GetMapping("/category/{categoryName}")
-    public List<Auction> getAuctionsByCategory(@PathVariable String categoryName) {
-        return auctionService.getAuctionsByCategory(categoryName);
-    }
-
-    @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
-    public Auction createAuction(@RequestBody Auction auction) {
-        return auctionService.saveAuction(auction);
+    @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<ApiResponse<Auction>> createAuction(@RequestBody Auction auction) {
+        Auction saved = auctionService.saveAuction(auction);
+        return ResponseEntity.ok(
+                new ApiResponse<>("success", "Auction created successfully", saved)
+        );
     }
 
     @DeleteMapping("/{id}")
-    public void deleteAuction(@PathVariable Long id) {
+    public ResponseEntity<ApiResponse<Void>> deleteAuction(@PathVariable Integer id) {
         auctionService.deleteAuction(id);
+        return ResponseEntity.ok(
+                new ApiResponse<>("success", "Auction deleted successfully", null)
+        );
     }
 
-    @PatchMapping(value = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<Auction> updateAuction(@PathVariable Long id, @RequestBody Auction auction) {
+    @PatchMapping(value = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<ApiResponse<Auction>> updateAuction(@PathVariable Integer id, @RequestBody Auction auction) {
         Optional<Auction> updated = auctionService.update(id, auction);
-        return updated.map(ResponseEntity::ok)
+        return updated.map(a -> ResponseEntity.ok(
+                        new ApiResponse<>("success", "Auction updated successfully", a)))
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 }
