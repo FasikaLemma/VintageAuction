@@ -1,38 +1,125 @@
-// AuthContext.js
-import React, { createContext, useState } from "react";
+import axios from "axios";
+import { createContext, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 export const AuthContext = createContext();
 
-export const dummyUsers = [
-  { id: 1, email: "user@gmail.com", password: "123456", role: "user", username: "user1", first_name: "Jane", last_name: "Doe", phone: "09123456783"  },
-  { id: 2, email: "admin@gmail.com", password: "admin123", role: "admin", username: "admin1", first_name: "Jane", last_name: "Doe", phone: "09123456788" },
-  { id: 3, email: "admin2@gmail.com", password: "admin456", role: "admin", username: "admin2", first_name: "John", last_name: "Smith", phone: "09234567890" },
-];
-
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
-  const [users, setUsers] = useState([...dummyUsers]);
+  const [accessToken, setAccessToken] = useState(null);
+  const navigate = useNavigate();
 
-  const login = (email, password) => {
-    const foundUser = users.find((u) => u.email === email && u.password === password);
-    if (foundUser) {
-      setUser(foundUser);
-      return foundUser;
+  // Configure Axios instance
+  const api = axios.create({
+    baseURL: "http://localhost:8081/api",
+    withCredentials: true,
+  });
+
+  // Attach token to requests
+  useEffect(() => {
+    const requestInterceptor = api.interceptors.request.use(
+      (config) => {
+        if (accessToken) {
+          config.headers.Authorization = `Bearer ${accessToken}`;
+        }
+        return config;
+      },
+      (error) => Promise.reject(error)
+    );
+
+    const responseInterceptor = api.interceptors.response.use(
+      (response) => response,
+      async (error) => {
+        const originalRequest = error.config;
+
+        if (error.response?.status === 401 && !originalRequest._retry) {
+          originalRequest._retry = true;
+
+          try {
+            const { data } = await api.post("/auth/refresh-token");
+            setAccessToken(data.accessToken);
+            localStorage.setItem("accessToken", data.accessToken);
+            originalRequest.headers.Authorization = `Bearer ${data.accessToken}`;
+            return api(originalRequest);
+          } catch (refreshError) {
+            await logout();
+            return Promise.reject(refreshError);
+          }
+        }
+
+        if (error.response?.status === 403) {
+          await logout();
+          navigate("/login", {
+            state: { error: "Your session has expired. Please login again." },
+          });
+        }
+
+        return Promise.reject(error);
+      }
+    );
+
+    return () => {
+      api.interceptors.request.eject(requestInterceptor);
+      api.interceptors.response.eject(responseInterceptor);
+    };
+  }, [accessToken, navigate]);
+
+  // Login function
+  const login = async ({ email, password }, setError) => {
+    try {
+      const { data } = await api.post("/auth/login", { email, password });
+
+      if (!data.success) {
+        setError(data.error || "Login failed");
+        return;
+      }
+
+      const userData = { email: data.email, role: data.role };
+      setAccessToken(data.accessToken);
+      setUser(userData);
+
+      localStorage.setItem("accessToken", data.accessToken);
+      localStorage.setItem("user", JSON.stringify(userData));
+
+      navigate(data.role === "ADMIN" ? "/admin" : "/dashboard");
+    } catch (err) {
+      console.error("Login error:", err);
+      setError("Login failed. Please try again.");
     }
-    return null;
   };
 
-  const register = (newUser) => {
-    const exists = users.some((u) => u.email === newUser.email);
-    if (exists) return false;
-    setUsers((prev) => [...prev, newUser]);
-    return true;
+  // Logout function
+  const logout = async () => {
+    try {
+      await api.post("/auth/logout");
+    } catch (err) {
+      console.error("Logout failed:", err);
+    } finally {
+      localStorage.removeItem("accessToken");
+      localStorage.removeItem("user");
+      setUser(null);
+      setAccessToken(null);
+      navigate("/");
+    }
   };
 
-  const logout = () => setUser(null);
+  // Initialize auth state from localStorage
+  useEffect(() => {
+    const initializeAuth = () => {
+      const storedToken = localStorage.getItem("accessToken");
+      const storedUser = localStorage.getItem("user");
+
+      if (storedToken && storedUser) {
+        setAccessToken(storedToken);
+        setUser(JSON.parse(storedUser));
+      }
+    };
+
+    initializeAuth();
+  }, []);
 
   return (
-    <AuthContext.Provider value={{ user, login, logout, register }}>
+    <AuthContext.Provider value={{ user, accessToken, login, logout }}>
       {children}
     </AuthContext.Provider>
   );

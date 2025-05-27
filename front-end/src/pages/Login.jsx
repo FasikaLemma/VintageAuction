@@ -9,38 +9,12 @@ export const Login = () => {
     const [password, setPassword] = useState("");
     const [error, setError] = useState("");
 
-    const handleLogin = async (e) => {
-        e.preventDefault();
+        const handleLogin = (e) => {
+  e.preventDefault();
+  setError("");
+  login({ email, password }, setError);
+};
 
-        try {
-            const response = await fetch("http://localhost:8081/api/auth/login", {
-                method: "POST",
-                credentials: "include",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ email, password }),
-            });
-
-            if (!response.ok) {
-                throw new Error("Login failed");
-            }
-
-            const data = await response.json();
-
-            if (data.success) {
-                login(data.user);
-                if (data.redirect === "admin") {
-                    navigate("/admin");
-                } else {
-                    navigate("/dashboard");
-                }
-            } else {
-                setError(data.error || "Invalid email or password");
-            }
-        } catch (error) {
-            console.error("Login error:", error);
-            setError("Login failed. Please try again.");
-        }
-    };
 
     return (
         <div className="flex flex-col justify-center items-center h-screen bg-gradient-to-b from-[#4e3629] to-[#d2b48c] overflow-hidden">

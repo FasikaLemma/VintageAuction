@@ -1,7 +1,6 @@
-import React, { useEffect, useState } from "react";
+import { useState } from "react";
 import AdminHeader from "../components/AdminHeader";
 import Footer from "../components/Footer";
-import { dummyUsers } from "../context/AuthContext"; // adjust path if needed
 
 const AdminAccount = () => {
   const [adminAccounts, setAdminAccounts] = useState([]);
@@ -11,11 +10,11 @@ const AdminAccount = () => {
   const [successMessage, setSuccessMessage] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  useEffect(() => {
-    const admins = dummyUsers.filter((user) => user.role === "admin");
-    setAdminAccounts(admins);
-    setOriginalAdminAccounts(JSON.parse(JSON.stringify(admins)));
-  }, []);
+  // useEffect(() => {
+  //   const admins = dummyUsers.filter((user) => user.role === "admin");
+  //   setAdminAccounts(admins);
+  //   setOriginalAdminAccounts(JSON.parse(JSON.stringify(admins)));
+  // }, []);
 
   const handleChange = (e, index) => {
     const { name, value } = e.target;
