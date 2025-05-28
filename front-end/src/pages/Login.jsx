@@ -1,5 +1,5 @@
 import { useContext, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { AuthContext } from "../context/AuthContext";
 
 export const Login = () => {
@@ -9,11 +9,20 @@ export const Login = () => {
     const [password, setPassword] = useState("");
     const [error, setError] = useState("");
 
-        const handleLogin = (e) => {
+const handleLogin = async (e) => {
   e.preventDefault();
-  setError("");
-  login({ email, password }, setError);
+  setError(""); // Clear previous errors
+
+  const success = await login({ email, password }, setError);
+
+  if (!success) {
+    // Don't navigate, error is already shown via setError
+    return;
+  }
+
+  // No need to navigate here — your login() handles it on success
 };
+
 
 
     return (
@@ -23,7 +32,7 @@ export const Login = () => {
                 <nav className="flex justify-between items-center px-12 max-w-5xl mx-auto">
                     <div className="text-white text-2xl font-bold">Vintage Auction</div>
                     <ul className="flex space-x-5 text-white font-bold text-lg">
-                        <li><a href="/" className="hover:text-[#d2b48c]">Home</a></li>
+                        <Link to="/" className="hover:text-[#d2b48c]">Home</Link>
                         {/* <li><a href="/dashboard" className="hover:text-[#d2b48c]">Dashboard</a></li> */}
                     </ul>
                 </nav>

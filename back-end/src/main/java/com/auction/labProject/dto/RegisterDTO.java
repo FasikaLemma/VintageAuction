@@ -3,18 +3,27 @@ package com.auction.labProject.dto;
 import com.auction.labProject.entity.enums.Gender;
 
 import java.time.LocalDate;
+import org.springframework.web.multipart.MultipartFile;
 
 public class RegisterDTO {
     private String firstName;
     private String lastName;
     private String username;
     private String email;
-    private String password; // Plain password input (to be hashed before saving)
+    private String password;
     private String phone;
     private LocalDate dob;
     private Gender gender;
     private String address;
-    private String profilePicture;
+    private MultipartFile profilePicture;
+
+    public MultipartFile getProfilePicture() {
+        return profilePicture;
+    }
+
+    public void setProfilePicture(MultipartFile profilePicture) {
+        this.profilePicture = profilePicture;
+    }
 
     // Getters and Setters
 
@@ -90,11 +99,5 @@ public class RegisterDTO {
         this.address = address;
     }
 
-    public String getProfilePicture() {
-        return profilePicture;
-    }
 
-    public void setProfilePicture(String profilePicture) {
-        this.profilePicture = profilePicture;
-    }
 }

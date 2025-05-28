@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { FaUser } from "react-icons/fa";
 import Footer from "../components/Footer";
 import Header from "../components/Header";
@@ -20,28 +20,44 @@ const Profile = () => {
     const [successMessage, setSuccessMessage] = useState(null);
     const [selectedFile, setSelectedFile] = useState(null);
 
-    useEffect(() => {
-        const fetchProfile = async () => {
-            try {
-                const response = await fetch("http://localhost/vintage-auction/auction-backend/getProfile.php", {
-                    credentials: "include",
-                    method: "GET",
-                });
-                const data = await response.json();
+useEffect(() => {
+    const fetchProfile = async () => {
+        try {
+            const accessToken = localStorage.getItem("accessToken"); // or wherever you store it
 
-                if (data.status === "success") {
-                    setProfile(data.user);
-                    setOriginalProfile(JSON.parse(JSON.stringify(data.user)));
-                } else {
-                    console.error("Failed to fetch profile");
-                }
-            } catch (error) {
-                console.error("Error fetching profile:", error);
+            if (!accessToken) {
+                console.error("No access token found");
+                return;
             }
-        };
 
-        fetchProfile();
-    }, []);
+            const response = await fetch("http://localhost:8081/api/users/profile", {
+                method: "GET",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${accessToken}`,
+                },
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                console.error("Server error:", data?.message || response.statusText);
+                return;
+            }
+
+            if (data.status === "success") {
+                setProfile(data.user);
+                setOriginalProfile(JSON.parse(JSON.stringify(data.user)));
+            } else {
+                console.error("API response status not success:", data.message);
+            }
+        } catch (error) {
+            console.error("Error fetching profile:", error);
+        }
+    };
+
+    fetchProfile();
+}, []);
 
     const handleChange = (e) => {
         const { name, value } = e.target;
@@ -113,8 +129,8 @@ const Profile = () => {
                 <div className="flex justify-center mb-6 relative">
                     <label htmlFor="profile-upload" className="cursor-pointer">
                         {profile.profile_picture ? (
-                            <img 
-                                src={`http://localhost/vintage-auction/auction-backend/${profile.profile_picture}`}
+<img 
+  src={`http://localhost:8081${profile.profile_picture}`}
                                 alt="Profile" 
                                 className="w-28 h-28 rounded-full object-cover border-4 border-gray-300"
                             />

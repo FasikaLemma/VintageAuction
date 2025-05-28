@@ -11,8 +11,8 @@ public class AuctionDTO {
     private BigDecimal startingPrice;
     private LocalDateTime endTime;
     private LocalDateTime createdAt;
+    private Integer categoryId;
     private String categoryName;
-
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
@@ -33,6 +33,9 @@ public class AuctionDTO {
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+
+    public Integer getCategoryId() { return categoryId; }
+    public void setCategoryId(Integer categoryId) { this.categoryId = categoryId; }
 
     public String getCategoryName() { return categoryName; }
     public void setCategoryName(String categoryName) { this.categoryName = categoryName; }

@@ -98,27 +98,17 @@ public class JwtTokenFilter extends OncePerRequestFilter {
         String path = request.getServletPath();
         String method = request.getMethod();
 
-        // Exclude all /api/auth paths (login, signup, etc)
-        if (path.startsWith("/api/auth")) {
-            return true;
-        }
+        // Allow auth and documentation
+        if (path.startsWith("/api/auth")) return true;
+        if (path.startsWith("/swagger-ui") || path.startsWith("/v3/api-docs")) return true;
 
-        // Exclude POST /api/users (user creation) from JWT filtering
-        if (path.equals("/api/users") && method.equalsIgnoreCase("POST")) {
-            return true;
-        }
-
-
-        if (path.equals("/api/auctions") && method.equalsIgnoreCase("GET")) {
-            return true;
-        }
-
-        if (path.equals("/api/users/register") && method.equalsIgnoreCase("POST")) {
-            return true;
-        }
-
-
-        return path.startsWith("/swagger-ui") || path.startsWith("/v3/api-docs");
+        // Allow public user and auction endpoints
+        if ("/api/users".equals(path) && method.equalsIgnoreCase("POST")) return true;
+        if ("/api/users/register".equals(path) && method.equalsIgnoreCase("POST")) return true;
+        if ("/api/categories".equals(path) && method.equalsIgnoreCase("GET")) return true;
+        if (path.startsWith("/api/auctions/category/") && method.equalsIgnoreCase("GET")) return true;
+        if ("/api/auctions".equals(path) && method.equalsIgnoreCase("GET")) return true;
+        if (path.startsWith("/images/")) return true;
+        return false;
     }
-
 }
