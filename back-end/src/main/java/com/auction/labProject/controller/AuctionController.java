@@ -1,13 +1,15 @@
 package com.auction.labProject.controller;
 
 import com.auction.labProject.dto.ApiResponse;
-import com.auction.labProject.entity.Auction;
+import com.auction.labProject.dto.AuctionDTO;
 import com.auction.labProject.service.AuctionService;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 
 @RestController
@@ -21,10 +23,10 @@ public class AuctionController {
     }
 
     @GetMapping
-    public ResponseEntity<ApiResponse<List<Auction>>> getActiveAuctions(
+    public ResponseEntity<ApiResponse<List<AuctionDTO>>> getActiveAuctions(
             @RequestParam(required = false) String category
     ) {
-        List<Auction> auctions = (category != null && !category.trim().isEmpty())
+        List<AuctionDTO> auctions = (category != null && !category.trim().isEmpty())
                 ? auctionService.getActiveAuctionsByCategory(category.trim())
                 : auctionService.getAllActiveAuctions();
 
@@ -34,16 +36,16 @@ public class AuctionController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<ApiResponse<Auction>> getAuctionById(@PathVariable Integer id) {
-        Optional<Auction> auction = auctionService.getAuctionById(id);
+    public ResponseEntity<ApiResponse<AuctionDTO>> getAuctionById(@PathVariable Integer id) {
+        Optional<AuctionDTO> auction = auctionService.getAuctionById(id);
         return auction.map(a -> ResponseEntity.ok(
                         new ApiResponse<>("success", "Auction found", a)))
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<ApiResponse<Auction>> createAuction(@RequestBody Auction auction) {
-        Auction saved = auctionService.saveAuction(auction);
+    public ResponseEntity<ApiResponse<AuctionDTO>> createAuction(@RequestBody AuctionDTO auctionDTO) {
+        AuctionDTO saved = auctionService.saveAuction(auctionDTO);
         return ResponseEntity.ok(
                 new ApiResponse<>("success", "Auction created successfully", saved)
         );
@@ -58,10 +60,33 @@ public class AuctionController {
     }
 
     @PatchMapping(value = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<ApiResponse<Auction>> updateAuction(@PathVariable Integer id, @RequestBody Auction auction) {
-        Optional<Auction> updated = auctionService.update(id, auction);
+    public ResponseEntity<ApiResponse<AuctionDTO>> updateAuction(@PathVariable Integer id, @RequestBody AuctionDTO auctionDTO) {
+        Optional<AuctionDTO> updated = auctionService.updateAuction(id, auctionDTO);
         return updated.map(a -> ResponseEntity.ok(
                         new ApiResponse<>("success", "Auction updated successfully", a)))
                 .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @GetMapping("/category/{categoryId}")
+    public ResponseEntity<ApiResponse<List<AuctionDTO>>> getAuctionsByCategoryId(
+            @PathVariable Integer categoryId
+    ) {
+        List<AuctionDTO> auctions = auctionService.getActiveAuctionsByCategoryId(categoryId);
+        return ResponseEntity.ok(
+                new ApiResponse<>("success", "Auctions by category ID fetched successfully", auctions)
+        );
+    }
+
+    @GetMapping("/{id}/time")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> getAuctionTimeInfo(@PathVariable Integer id) {
+        try {
+            Map<String, Object> timeInfo = auctionService.getAuctionEndTimeAndTimeLeft(id);
+            return ResponseEntity.ok(new ApiResponse<>("success", "Auction time info fetched", timeInfo));
+        } catch (NoSuchElementException e) {
+            return ResponseEntity.status(404).body(new ApiResponse<>("error", e.getMessage(), null));
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.status(500).body(new ApiResponse<>("error", "Failed to fetch auction info", null));
+        }
     }
 }

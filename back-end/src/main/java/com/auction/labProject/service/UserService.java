@@ -1,33 +1,21 @@
 package com.auction.labProject.service;
 
+import com.auction.labProject.dto.RegisterDTO;
+import com.auction.labProject.dto.UserDTO;
 import com.auction.labProject.entity.User;
+import com.auction.labProject.entity.enums.Role;
 import com.auction.labProject.repository.UserRepository;
-import org.springframework.http.HttpStatus;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
-import com.auction.labProject.dto.UserDTO;
-import com.auction.labProject.dto.RegisterDTO;
-import com.auction.labProject.entity.enums.Role;
+import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
-import java.io.IOException;
-import java.util.UUID;
-
-
-import com.auction.labProject.config.SecurityConfig;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
-import java.nio.file.Files;
+import java.nio.file.*;
 import java.sql.Timestamp;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 @Service
 public class UserService {
@@ -43,37 +31,36 @@ public class UserService {
         return userRepository.findAll();
     }
 
-    public Optional<User> getUserById(Integer id) {  // Changed from Long to Integer
+    public Optional<User> getUserById(Integer id) {
         return userRepository.findById(id);
     }
 
-        public User saveUser(UserDTO userDTO) {
-            User user = new User();
-            user.setFirstName(userDTO.getFirstName());
-            user.setLastName(userDTO.getLastName());
-            user.setUsername(userDTO.getUsername());
-            user.setEmail(userDTO.getEmail());
-            user.setPhone(userDTO.getPhone());
-            user.setDob(userDTO.getDob());
-            user.setGender(userDTO.getGender());
-            user.setAddress(userDTO.getAddress());
-            user.setProfilePicture(userDTO.getProfilePicture());
-            user.setRole(userDTO.getRole());
-            user.setRefreshToken(userDTO.getRefreshToken());
-            user.setRefreshTokenExpiry(userDTO.getRefreshTokenExpiry());
+    public User saveUser(UserDTO userDTO) {
+        User user = new User();
+        user.setFirstName(userDTO.getFirstName());
+        user.setLastName(userDTO.getLastName());
+        user.setUsername(userDTO.getUsername());
+        user.setEmail(userDTO.getEmail());
+        user.setPhone(userDTO.getPhone());
+        user.setDob(userDTO.getDob());
+        user.setGender(userDTO.getGender());
+        user.setAddress(userDTO.getAddress());
+        user.setProfilePicture(userDTO.getProfilePicture());
+        user.setRole(userDTO.getRole());
+        user.setRefreshToken(userDTO.getRefreshToken());
+        user.setRefreshTokenExpiry(userDTO.getRefreshTokenExpiry());
 
-            // Check password is not null or empty
-            if (userDTO.getPassword() == null || userDTO.getPassword().isEmpty()) {
-                throw new IllegalArgumentException("Password cannot be null or empty");
-            }
-
-            String encodedPassword = passwordEncoder.encode(userDTO.getPassword());
-            user.setPasswordHash(encodedPassword);
-
-            return userRepository.save(user);
+        if (userDTO.getPassword() == null || userDTO.getPassword().isEmpty()) {
+            throw new IllegalArgumentException("Password cannot be null or empty");
         }
 
-    public void deleteUser(Integer id) {  // Changed from Long to Integer
+        String encodedPassword = passwordEncoder.encode(userDTO.getPassword());
+        user.setPasswordHash(encodedPassword);
+
+        return userRepository.save(user);
+    }
+
+    public void deleteUser(Integer id) {
         userRepository.deleteById(id);
     }
 
@@ -83,31 +70,67 @@ public class UserService {
         user.setLastName(dto.getLastName());
         user.setUsername(dto.getUsername());
         user.setEmail(dto.getEmail());
-
-        // Encrypt and set passwordHash
-        String hashedPassword = passwordEncoder.encode(dto.getPassword());
-        user.setPasswordHash(hashedPassword);
-
         user.setPhone(dto.getPhone());
-        user.setProfilePicture(dto.getProfilePicture());
         user.setDob(dto.getDob());
         user.setGender(dto.getGender());
         user.setAddress(dto.getAddress());
 
-        // Set default role as BUYER (according to the entity default, or explicitly)
-        user.setRole(Role.BUYER);
+        String hashedPassword = passwordEncoder.encode(dto.getPassword());
+        user.setPasswordHash(hashedPassword);
 
-        // Set timestamp (optional)
+        if (dto.getProfilePicture() != null && !dto.getProfilePicture().isEmpty()) {
+            try {
+                String filePath = saveProfilePicture(dto.getProfilePicture());
+                user.setProfilePicture(filePath);
+            } catch (IOException e) {
+                throw new RuntimeException("Failed to save profile picture", e);
+            }
+        }
+
+        user.setRole(Role.BUYER);
         user.setCreatedAt(new Timestamp(System.currentTimeMillis()));
 
         return userRepository.save(user);
     }
 
+    public User updateProfile(User user, String username, String firstName, String lastName, String phone, String address, MultipartFile profilePicture) throws IOException {
+        if (username != null) user.setUsername(username);
+        if (firstName != null) user.setFirstName(firstName);
+        if (lastName != null) user.setLastName(lastName);
+        if (phone != null) user.setPhone(phone);
+        if (address != null) user.setAddress(address);
 
+        if (profilePicture != null && !profilePicture.isEmpty()) {
+            String extension = StringUtils.getFilenameExtension(profilePicture.getOriginalFilename());
+            if (extension == null || !List.of("jpg", "jpeg", "png", "gif").contains(extension.toLowerCase())) {
+                throw new IllegalArgumentException("Invalid file type");
+            }
 
-    public Optional<User> updateUser(Integer id, User updatedUser) {  // Changed from Long to Integer
+            Path uploadDir = Paths.get("uploads");
+            if (!Files.exists(uploadDir)) {
+                Files.createDirectories(uploadDir);
+            }
+
+            // Delete old file if exists
+            if (user.getProfilePicture() != null) {
+                Path oldPath = Paths.get("uploads", Paths.get(user.getProfilePicture()).getFileName().toString());
+                if (Files.exists(oldPath)) {
+                    Files.delete(oldPath);
+                }
+            }
+
+            String fileName = "profile_" + user.getId() + "_" + System.currentTimeMillis() + "." + extension;
+            Path filePath = uploadDir.resolve(fileName);
+            Files.copy(profilePicture.getInputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
+
+            user.setProfilePicture("/uploads/" + fileName);
+        }
+
+        return userRepository.save(user);
+    }
+
+    public Optional<User> updateUser(Integer id, User updatedUser) {
         return userRepository.findById(id).map(existingUser -> {
-            // Update basic info
             existingUser.setFirstName(updatedUser.getFirstName());
             existingUser.setLastName(updatedUser.getLastName());
             existingUser.setUsername(updatedUser.getUsername());
@@ -119,12 +142,10 @@ public class UserService {
             existingUser.setProfilePicture(updatedUser.getProfilePicture());
             existingUser.setRole(updatedUser.getRole());
 
-            // Only update password if provided
             if (updatedUser.getPasswordHash() != null && !updatedUser.getPasswordHash().isEmpty()) {
                 existingUser.setPasswordHash(updatedUser.getPasswordHash());
             }
 
-            // Refresh token fields
             if (updatedUser.getRefreshToken() != null) {
                 existingUser.setRefreshToken(updatedUser.getRefreshToken());
             }
@@ -136,7 +157,6 @@ public class UserService {
         });
     }
 
-    // Additional methods for refresh token management
     public Optional<User> findByRefreshToken(String refreshToken) {
         return userRepository.findByRefreshToken(refreshToken);
     }
@@ -158,12 +178,14 @@ public class UserService {
     }
 
     public String saveProfilePicture(MultipartFile file) throws IOException {
-        // Save file somewhere, return the path or filename
+        String folder = "uploads";
         String filename = UUID.randomUUID() + "_" + file.getOriginalFilename();
-        Path filepath = Paths.get("uploads").resolve(filename);
-        Files.createDirectories(filepath.getParent());
-        Files.copy(file.getInputStream(), filepath, StandardCopyOption.REPLACE_EXISTING);
-        return filepath.toString();
-    }
+        Path directory = Paths.get(folder);
+        Files.createDirectories(directory);
 
+        Path filepath = directory.resolve(filename);
+        Files.copy(file.getInputStream(), filepath, StandardCopyOption.REPLACE_EXISTING);
+
+        return "/uploads/" + filename;
+    }
 }

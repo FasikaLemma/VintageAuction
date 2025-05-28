@@ -1,7 +1,8 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import LogoutModal from "../components/LogoutModal";
 import ResetPasswordModal from "../components/ResetPasswordModal";
+import { AuthContext } from "../context/AuthContext";
 
 const AdminHeader = () => {
     const navigate = useNavigate();
@@ -9,6 +10,7 @@ const AdminHeader = () => {
     const [isResetModalOpen, setIsResetModalOpen] = useState(false);
     const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
     const menuRef = useRef(null);
+    const { logout } = useContext(AuthContext);
 
     useEffect(() => {
         function handleClickOutside(event) {
@@ -101,6 +103,7 @@ const AdminHeader = () => {
                 isOpen={isLogoutModalOpen}
                 onClose={() => setIsLogoutModalOpen(false)}
                 onLogout={() => {
+                    logout();
                     navigate("/login");
                 }}
             />

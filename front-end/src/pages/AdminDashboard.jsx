@@ -1,8 +1,7 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import AdminHeader from "../components/AdminHeader";
 import Footer from "../components/Footer";
-import auctions from "../data/auctions";
 
 const Auctions = () => {
     const [auctionList, setAuctionList] = useState([]);
@@ -11,13 +10,34 @@ const Auctions = () => {
     const [maxPrice, setMaxPrice] = useState("");
     const [showModal, setShowModal] = useState(false);
     const [selectedAuction, setSelectedAuction] = useState(null);
-  
+
     useEffect(() => {
-      // Simulate loading with dummy data
-      setTimeout(() => {
-        setAuctionList(auctions);
+        const fetchAuctions = async () => {
+    try {
+        const response = await fetch("http://localhost:8081/api/auctions", {
+            method: "GET",
+            headers: {
+                "Content-Type": "application/json",
+                
+            },
+            
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || result.status !== "success" || !Array.isArray(result.data)) {
+            throw new Error(result.message || "Invalid data format received.");
+        }
+
+        setAuctionList(result.data);
+    } catch (error) {
+        console.error("Error fetching auctions:", error);
+        setError(error.message || "Unknown error occurred while fetching auctions.");
+    } finally {
         setLoading(false);
-      }, 500);
+    }
+};
+fetchAuctions();
     }, []);
   
     const confirmDelete = (auction) => {
@@ -97,10 +117,10 @@ const Auctions = () => {
                             {auction.description.substring(0, 100)}...
                           </p>
                           <p className="text-[#8c6e4f] text-lg font-bold">
-                            {auction.starting_price} ETB
+                            {auction.startingPrice} ETB
                           </p>
                           <p className="text-sm text-gray-500">
-                            Ends: {new Date(auction.end_time).toLocaleString()}
+                            Ends: {new Date(auction.endTime).toLocaleString()}
                           </p>
                           <p
                             className={`text-lg font-semibold ${

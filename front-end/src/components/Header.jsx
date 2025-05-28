@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import DeleteModal from "../components/DeleteModal";
 import LogoutModal from "../components/LogoutModal";
@@ -18,6 +18,34 @@ export const Header = () => {
 
     const menuRef = useRef(null);
     const categoriesRef = useRef(null);
+
+    const [categories, setCategories] = useState([]);
+
+useEffect(() => {
+    const fetchCategories = async () => {
+        try {
+            const response = await fetch("http://localhost:8081/api/categories", {
+                method: "GET",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+            });
+
+            if (!response.ok) {
+                throw new Error("Failed to fetch categories");
+            }
+
+            const data = await response.json();
+            setCategories(data);
+        } catch (error) {
+            console.error("Error fetching categories:", error);
+        }
+    };
+
+    fetchCategories();
+}, []);
+
+
 
     useEffect(() => {
         function handleClickOutside(event) {
@@ -61,12 +89,14 @@ export const Header = () => {
         }
     };
 
+
+
     return (
         <>
             <header className="flex justify-between items-center bg-[#503e35] text-[#f8f4e3] py-4 px-8">
                 {/* Logo */}
                 <div className="flex items-center gap-3">
-                    <img src="images/Logo.jpg" alt="Vintage Auction Logo" className="w-12 h-12" />
+                    <img src="/images/Logo.jpg" alt="Vintage Auction Logo" className="w-12 h-12" />
                     <h1 className="text-2xl font-bold">Vintage Auction</h1>
                 </div>
         
@@ -84,34 +114,32 @@ export const Header = () => {
                         className="relative"
                         ref={categoriesRef}
                     >
-                        <button className="text-[#f8f4e3] px-4 py-2 rounded-full hover:text-[#ffefb6eb]"
-                                onClick={() => setCategoriesOpen(!categoriesOpen)}
-                        >
-                            <i className="fas fa-bars text-2xl"></i> {/* Menu Icon */}
-                        </button>
+                        <button
+className="text-[#f8f4e3] px-4 py-2 rounded-full hover:text-[#ffefb6eb]"
+onClick={() => setCategoriesOpen(!categoriesOpen)}
+>
+<i className="fas fa-bars text-2xl"></i>
+</button>
+
 
                         {/* Dropdown Menu */}
-                        {categoriesOpen && (
-                            <div className="absolute right-0 mt-2 w-48 bg-white text-black rounded-lg shadow-lg z-50">
-                                {[
-                                    { path: "/artifacts", label: "Artifacts" },
-                                    { path: "/collectibles", label: "Collectibles" },
-                                    { path: "/jewelry", label: "Jewelry" },
-                                    { path: "/furniture", label: "Furniture" },
-                                    { path: "/Vintage-Clothing", label: "Vintage Clothing" },
-                                    { path: "/paintings", label: "Paintings" }
-                                ].map(({ path, label }) => (
-                                    <Link
-                                        key={path}
-                                        to={path}
-                                        className="block px-4 py-2 hover:bg-gray-200"
-                                        onClick={() => setCategoriesOpen(false)}
-                                    >
-                                        {label}
-                                    </Link>
-                                ))}
-                            </div>
-                        )}
+                    {categoriesOpen && (
+                        
+    <div className="absolute right-0 mt-2 w-48 bg-white text-black rounded-lg shadow-lg z-50">
+        {Array.isArray(categories) && categories.map((category) => (
+<Link
+    key={category.id}
+    to={`/category/${category.id}`}
+    className="block px-4 py-2 hover:bg-gray-200"
+    onClick={() => setCategoriesOpen(false)}
+>
+    {category.name}
+</Link>
+))}
+
+    </div>
+   
+)}
                     </div>
 
                     {/* User Profile Menu */}
