@@ -1,35 +1,93 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useContext } from "react";
 import AdminHeader from "../components/AdminHeader";
 import Footer from "../components/Footer";
+import { AuthContext } from "../context/AuthContext"; // Adjust path if needed
 
-export const Faqs = () => {
-    // Define dummy data directly in the component
-    const dummyFaqs = [
-        { id: 1, question: "What is this auction platform?", answer: "This is a platform for vintage items auction." },
-        { id: 2, question: "How can I participate?", answer: "You can register and place bids on available items." },
-        { id: 3, question: "Is there a fee to participate?", answer: "Participation is free, but there may be a small fee for successful bids." },
-    ];
+const Faqs = () => {
+    const { accessToken } = useContext(AuthContext);
 
-    const [faqs, setFaqs] = useState(dummyFaqs);
+    const [faqs, setFaqs] = useState([]);
     const [newQuestion, setNewQuestion] = useState("");
     const [newAnswer, setNewAnswer] = useState("");
+    const [error, setError] = useState("");
 
-    const handleAddFAQ = () => {
-        if (!newQuestion || !newAnswer) return;
+    // Fetch FAQs from backend
+    const fetchFaqs = async () => {
+        try {
+            const response = await fetch("http://localhost:8081/api/faqs", {
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${accessToken}`,
+                },
+            });
 
-        const newFaq = {
-            id: faqs.length + 1,
-            question: newQuestion,
-            answer: newAnswer,
-        };
+            if (!response.ok) {
+                throw new Error("Failed to fetch FAQs");
+            }
 
-        setFaqs([newFaq, ...faqs]);
-        setNewQuestion("");
-        setNewAnswer("");
+            const data = await response.json();
+            setFaqs(data);
+        } catch (err) {
+            setError(err.message);
+        }
     };
 
-    const handleDeleteFAQ = (faqId) => {
-        setFaqs(faqs.filter(faq => faq.id !== faqId));
+    useEffect(() => {
+        if (accessToken) {
+            fetchFaqs();
+        }
+    }, [accessToken]);
+
+    const handleAddFAQ = async () => {
+        if (!newQuestion || !newAnswer) {
+            setError("Both question and answer are required.");
+            return;
+        }
+
+        try {
+            const response = await fetch("http://localhost:8081/api/faqs", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${accessToken}`,
+                },
+                body: JSON.stringify({
+                    question: newQuestion,
+                    answer: newAnswer,
+                }),
+            });
+
+            if (!response.ok) {
+                throw new Error("Failed to add FAQ");
+            }
+
+            const newFaq = await response.json();
+            setFaqs([newFaq, ...faqs]);
+            setNewQuestion("");
+            setNewAnswer("");
+            setError("");
+        } catch (err) {
+            setError(err.message);
+        }
+    };
+
+    const handleDeleteFAQ = async (faqId) => {
+        try {
+            const response = await fetch(`http://localhost:8081/api/faqs/${faqId}`, {
+                method: "DELETE",
+                headers: {
+                    Authorization: `Bearer ${accessToken}`,
+                },
+            });
+
+            if (!response.ok) {
+                throw new Error("Failed to delete FAQ");
+            }
+
+            setFaqs(faqs.filter(faq => faq.id !== faqId));
+        } catch (err) {
+            setError(err.message);
+        }
     };
 
     return (
@@ -40,6 +98,10 @@ export const Faqs = () => {
                 <p className="text-lg text-center">
                     Need assistance? Browse through our FAQ or contact our support team.
                 </p>
+
+                {error && (
+                    <div className="text-red-600 text-center my-4">{error}</div>
+                )}
 
                 {/* FAQ Table */}
                 <div className="mt-6">
