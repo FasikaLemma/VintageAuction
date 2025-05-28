@@ -1,17 +1,43 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useContext } from "react";
 import { FaChevronDown, FaChevronUp } from "react-icons/fa";
 import AdminHeader from "../components/AdminHeader";
 import Footer from "../components/Footer";
 import Header from "../components/Header";
+import { AuthContext } from "../context/AuthContext";
 
 export const Help = () => {
-    const [faqs, setFaqs] = useState([
-        { id: 1, question: "What is this auction platform?", answer: "This is a platform for vintage items auction." },
-        { id: 2, question: "How can I participate?", answer: "You can register and place bids on available items." },
-        { id: 3, question: "Is there a fee to participate?", answer: "Participation is free, but there may be a small fee for successful bids." },
-    ]);
+    const [faqs, setFaqs] = useState([]);
     const [openIndex, setOpenIndex] = useState(null);
-    const [isAdmin, setIsAdmin] = useState(true);  // Assuming the user is an admin for demo purposes
+    const [isAdmin, setIsAdmin] = useState(false); // Default is user view
+
+    const { accessToken } = useContext(AuthContext);
+
+    useEffect(() => {
+        const fetchFaqs = async () => {
+            try {
+                const response = await fetch("http://localhost:8081/api/faqs", {
+                    method: "GET",
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: `Bearer ${accessToken}`,
+                    },
+                });
+
+                if (!response.ok) {
+                    throw new Error("Failed to fetch FAQs");
+                }
+
+                const data = await response.json();
+                setFaqs(data);
+            } catch (error) {
+                console.error("Error fetching FAQs:", error.message);
+            }
+        };
+
+        if (accessToken) {
+            fetchFaqs();
+        }
+    }, [accessToken]);
 
     const toggleFAQ = (index) => {
         setOpenIndex(openIndex === index ? null : index);
@@ -56,6 +82,10 @@ export const Help = () => {
                                 </div>
                             </div>
                         ))}
+
+                        {faqs.length === 0 && (
+                            <p className="text-center text-white mt-4">No FAQs available.</p>
+                        )}
                     </div>
                 </div>
             </div>
