@@ -77,7 +77,6 @@ const Dashboard = () => {
     useEffect(() => {
         const fetchAuctions = async () => {
     try {
-        // const token = localStorage.getItem("accessToken");
         const response = await fetch("http://localhost:8081/api/auctions", {
             method: "GET",
             headers: {
@@ -92,6 +91,7 @@ const Dashboard = () => {
         if (!response.ok || result.status !== "success" || !Array.isArray(result.data)) {
             throw new Error(result.message || "Invalid data format received.");
         }
+            console.log("Auctions data:", result.data); // <-- Add this line
 
         setAuctions(result.data);
     } catch (error) {
@@ -191,12 +191,12 @@ const Dashboard = () => {
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 px-8">
                         {auctions.map((item, index) => (
                             <div key={item.id || `auction-${index}`} className="bg-white shadow-lg rounded-lg overflow-hidden border border-gray-200 hover:scale-105 transition-transform duration-300">
-                                    <img src={`http://localhost/vintage-auction/auction-backend/${item.image}`} alt={item.title} className="w-full h-48 object-cover" />
+                                    <img src={`${item.image}`} alt={item.title} className="w-full h-48 object-cover" />
                                     <div className="p-6">
                                         <h3 className="text-lg font-bold text-[#8c6e4f] mb-2">{item.title}</h3>
                                         <p className="text-gray-700">{item.description}</p>
-                                        <div className="mt-4 text-[#8c6e4f] font-bold">{item.starting_price}ETB</div>
-                                        <p className="text-sm text-gray-500">Ends at: {new Date(item.end_time).toLocaleString()}</p>
+                                        <div className="mt-4 text-[#8c6e4f] font-bold">{item.startingPrice} ETB</div>
+                                        <p className="text-sm text-gray-500">Ends at: {new Date(item.endTime).toLocaleString()}</p>
                                         <button
                                             onClick={(e) => { e.stopPropagation(); handlePlaceBid(item.id); }}
                                             className="mt-4 bg-[#8c6e4f] text-white px-4 py-2 rounded hover:bg-[#5e4c3a] hover:scale-105 transition-transform duration-300"

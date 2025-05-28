@@ -64,29 +64,35 @@ export const AuthProvider = ({ children }) => {
     };
   }, [accessToken, navigate]);
 
-  // Login function
-  const login = async ({ email, password }, setError) => {
-    try {
-      const { data } = await api.post("/auth/login", { email, password });
+// Login function
+const login = async ({ email, password }, setError) => {
+  try {
+    const { data } = await api.post("/auth/login", { email, password });
 
-      if (!data.success) {
-        setError(data.error || "Login failed");
-        return;
-      }
-
-      const userData = { email: data.email, role: data.role };
-      setAccessToken(data.accessToken);
-      setUser(userData);
-
-      localStorage.setItem("accessToken", data.accessToken);
-      localStorage.setItem("user", JSON.stringify(userData));
-
-      navigate(data.role === "ADMIN" ? "/admin" : "/dashboard");
-    } catch (err) {
-      console.error("Login error:", err);
-      setError("Login failed. Please try again.");
+    // Make sure backend response has success: true
+    if (!data.success) {
+      setError(data.error || "Login failed");
+      return false;
     }
-  };
+
+    const userData = { email: data.email, role: data.role };
+    setAccessToken(data.accessToken);
+    setUser(userData);
+
+    localStorage.setItem("accessToken", data.accessToken);
+    localStorage.setItem("user", JSON.stringify(userData));
+
+    // Only navigate if login is successful
+    navigate(data.role === "ADMIN" ? "/admin" : "/dashboard");
+    return true;
+  } catch (err) {
+    const errorMsg = err?.response?.data?.error || "Login failed. Please try again.";
+    console.error("Login error:", errorMsg);
+    setError(errorMsg);
+    return false;
+  }
+};
+
 
   // Logout function
   const logout = async () => {
@@ -95,12 +101,17 @@ export const AuthProvider = ({ children }) => {
     } catch (err) {
       console.error("Logout failed:", err);
     } finally {
+      const storedUser = localStorage.getItem("user");
+    const userRole = storedUser ? JSON.parse(storedUser).role : null;
       localStorage.removeItem("accessToken");
       localStorage.removeItem("user");
       setUser(null);
       setAccessToken(null);
+if (userRole === "ADMIN") {
+      navigate("/login");
+    } else {
       navigate("/");
-    }
+    }    }
   };
 
   // Initialize auth state from localStorage
