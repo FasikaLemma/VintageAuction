@@ -4,25 +4,25 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 public class BidDTO {
-    private Long id;
-    private Long auctionId;
-    private Long userId;
-    private Long transactionId;
+    private Integer id;
+    private Integer auctionId;
+    private Integer userId;
+    private Integer transactionId;
     private BigDecimal amount;
     private LocalDateTime bidTime;
     private String paymentStatus;
 
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
+    public Integer getId() { return id; }
+    public void setId(Integer id) { this.id = id; }
 
-    public Long getAuctionId() { return auctionId; }
-    public void setAuctionId(Long auctionId) { this.auctionId = auctionId; }
+    public Integer getAuctionId() { return auctionId; }
+    public void setAuctionId(Integer auctionId) { this.auctionId = auctionId; }
 
-    public Long getUserId() { return userId; }
-    public void setUserId(Long userId) { this.userId = userId; }
+    public Integer getUserId() { return userId; }
+    public void setUserId(Integer userId) { this.userId = userId; }
 
-    public Long getTransactionId() { return transactionId; }
-    public void setTransactionId(Long transactionId) { this.transactionId = transactionId; }
+    public Integer getTransactionId() { return transactionId; }
+    public void setTransactionId(Integer transactionId) { this.transactionId = transactionId; }
 
     public BigDecimal getAmount() { return amount; }
     public void setAmount(BigDecimal amount) { this.amount = amount; }
