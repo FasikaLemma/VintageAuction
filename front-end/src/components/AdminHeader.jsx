@@ -58,7 +58,7 @@ const AdminHeader = () => {
                     {menuOpen && (
                         <div className="absolute right-0 mt-2 w-48 bg-white text-black rounded-lg shadow-lg z-50">
                             <Link
-                                to="/admin-account"
+                                to="/profile"
                                 className="block px-4 py-2 hover:bg-gray-200"
                                 onClick={() => setMenuOpen(false)}
                             >
@@ -78,6 +78,13 @@ const AdminHeader = () => {
                             >
                                 Manage FaQs
                             </Link>
+                            <Link
+                                to="/manage-categories"
+                                className="block px-4 py-2 hover:bg-gray-200"
+                                onClick={() => setMenuOpen(false)}
+                            >
+                                Manage Categories
+                            </Link>
                             <button
                                 onClick={() => setIsResetModalOpen(true)}
                                 className="block w-full text-left px-4 py-2 hover:bg-gray-200"
@@ -96,7 +103,7 @@ const AdminHeader = () => {
             </header>
 
             {/* Reset Password Modal */}
-            <ResetPasswordModal isOpen={isResetModalOpen} onClose={() => setIsResetModalOpen(false)} />
+            <ResetPasswordModal isOpen={isResetModalOpen} onClose={() => setIsResetModalOpen(false)} accessToken={localStorage.getItem("accessToken")} />
 
             {/* Logout Confirmation Modal */}
             <LogoutModal

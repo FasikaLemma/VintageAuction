@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 export const ForgotPassword = () => {
@@ -11,7 +11,7 @@ export const ForgotPassword = () => {
         e.preventDefault();
 
         try {
-            const response = await fetch("http://localhost/vintage-auction/auction-backend/forgot-password.php", {
+            const response = await fetch("http://localhost:8081/api/auth/request-reset", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ email }),

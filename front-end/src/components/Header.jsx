@@ -1,3 +1,4 @@
+import axios from "axios";
 import { useContext, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import DeleteModal from "../components/DeleteModal";
@@ -8,7 +9,7 @@ import { AuthContext } from "../context/AuthContext";
 export const Header = () => {
     const navigate = useNavigate();
     const location = useLocation();
-    const { user, logout } = useContext(AuthContext);
+    const { user, logout, accessToken } = useContext(AuthContext);
     
     const [menuOpen, setMenuOpen] = useState(false);
     const [categoriesOpen, setCategoriesOpen] = useState(false);
@@ -65,29 +66,38 @@ useEffect(() => {
     const [deleteError, setDeleteError] = useState("");
 
     const handleDeleteAccount = async () => {
-        try {
-            const response = await fetch("http://localhost/vintage-auction/auction-backend/deleteAccount.php", {
-                method: "DELETE",
-                credentials: "include",
-                headers: {
-                    "Content-Type": "application/json",
-                },
-            });
+    if (!accessToken) {
+      setDeleteError("User is not authenticated.");
+      return;
+    }
 
-            const data = await response.json();
-
-            if (data.status === "success") {
-                logout();
-                setIsDeleteModalOpen(false);
-                navigate("/");
-            } else {
-                setDeleteError(data.message);
-            }
-        } catch (error) {
-            console.error("Error deleting account:", error);
-            setDeleteError("An error occurred while deleting the account.");
+    try {
+      const response = await axios.delete(
+        "http://localhost:8081/api/users/delete-account",
+        {
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+          },
+          withCredentials: true,
         }
-    };
+      );
+
+      // Assuming API returns { status: "success" } on success
+      if (response.data.status === "success") {
+        logout();
+        setIsDeleteModalOpen(false);
+        navigate("/");
+      } else {
+        setDeleteError(response.data.message || "Failed to delete account.");
+      }
+    } catch (error) {
+      console.error("Error deleting account:", error);
+      setDeleteError(
+        error.response?.data?.message ||
+          "An error occurred while deleting the account."
+      );
+    }
+  };
 
 
 
@@ -176,7 +186,7 @@ onClick={() => setCategoriesOpen(!categoriesOpen)}
                                         onClick={() => setIsResetModalOpen(true)}
                                         className="block w-full text-left px-4 py-2 hover:bg-gray-200"
                                     >
-                                        Reset Password
+                                        Change Password
                                     </button>
                                     <button
                                         onClick={() => setIsLogoutModalOpen(true)}
@@ -213,7 +223,7 @@ onClick={() => setCategoriesOpen(!categoriesOpen)}
             </header>
 
             {/* Modals */}
-            <ResetPasswordModal isOpen={isResetModalOpen} onClose={() => setIsResetModalOpen(false)} />
+            <ResetPasswordModal isOpen={isResetModalOpen} onClose={() => setIsResetModalOpen(false)} accessToken={localStorage.getItem("accessToken")} />
             <LogoutModal
                 isOpen={isLogoutModalOpen}
                 onClose={() => setIsLogoutModalOpen(false)}
