@@ -34,5 +34,4 @@ public interface AuctionRepository extends JpaRepository<Auction, Integer> {
 """, nativeQuery = true)
     List<Object[]> findAuctionTimeAndHighestBid(Integer auctionId);
 
-
 }

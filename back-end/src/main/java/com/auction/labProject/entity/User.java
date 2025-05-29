@@ -37,6 +37,8 @@ public class User {
 
     private Timestamp createdAt;
 
+
+
     // Default constructor
     public User() {
     }

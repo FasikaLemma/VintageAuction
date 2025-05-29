@@ -6,8 +6,12 @@ import com.auction.labProject.entity.Category;
 import com.auction.labProject.repository.AuctionRepository;
 import com.auction.labProject.repository.CategoryRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.File;
+import java.io.IOException;
 import java.math.BigDecimal;
+import java.nio.file.Files;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -57,33 +61,107 @@ public class AuctionService {
         Auction saved = auctionRepository.save(auction);
         return convertToDTO(saved);
     }
+    public AuctionDTO saveAuctionWithImage(AuctionDTO dto, MultipartFile imageFile) throws IOException {
+        if (imageFile != null && !imageFile.isEmpty()) {
+            String uploadDir = System.getProperty("user.dir") + File.separator + "images" + File.separator;
+            File dir = new File(uploadDir);
+            if (!dir.exists() && !dir.mkdirs()) {
+                throw new IOException("Failed to create image directory.");
+            }
 
-    public Optional<AuctionDTO> updateAuction(Integer id, AuctionDTO dto) {
-        return auctionRepository.findById(id).map(existing -> {
-            existing.setTitle(dto.getTitle());
-            existing.setDescription(dto.getDescription());
-            existing.setImage(dto.getImage());
-            existing.setStartingPrice(dto.getStartingPrice());
-            existing.setEndTime(dto.getEndTime());
+            String fileName = System.currentTimeMillis() + "_" + imageFile.getOriginalFilename();
+            File destination = new File(uploadDir + fileName);
+            Files.copy(imageFile.getInputStream(), destination.toPath());
 
-            Category category = categoryRepository.findById(dto.getCategoryId())
-                    .orElseThrow(() -> new RuntimeException("Category not found"));
-            existing.setCategory(category);
+            dto.setImage("/images/" + fileName); // Set image path relative to server
+        }
 
-            Auction updated = auctionRepository.save(existing);
-            return convertToDTO(updated);
-        });
+        return saveAuction(dto); // delegate to existing save method
     }
+
+    public AuctionDTO updateAuction(Integer id, AuctionDTO dto) {
+        Auction existing = auctionRepository.findById(id)
+                .orElseThrow(() -> new NoSuchElementException("Auction with ID " + id + " not found"));
+
+        if (dto.getTitle() != null) {
+            existing.setTitle(dto.getTitle());
+        }
+
+        if (dto.getDescription() != null) {
+            existing.setDescription(dto.getDescription());
+        }
+
+        if (dto.getImage() != null) {
+            existing.setImage(dto.getImage());
+        }
+
+        if (dto.getStartingPrice() != null) {
+            existing.setStartingPrice(dto.getStartingPrice());
+        }
+
+        if (dto.getEndTime() != null) {
+            existing.setEndTime(dto.getEndTime());
+        }
+
+        if (dto.getCategoryId() != null) {
+            Category category = categoryRepository.findById(dto.getCategoryId())
+                    .orElseThrow(() -> new NoSuchElementException("Category with ID " + dto.getCategoryId() + " not found"));
+            existing.setCategory(category);
+        }
+
+        Auction updated = auctionRepository.save(existing);
+        return convertToDTO(updated);
+    }
+
 
     public void deleteAuction(Integer id) {
+        if (!auctionRepository.existsById(id)) {
+            throw new NoSuchElementException("Auction with ID " + id + " not found.");
+        }
         auctionRepository.deleteById(id);
     }
+
+    public List<AuctionDTO> getAllAuctionsForAdmin() {
+        return auctionRepository.findAll()
+                .stream()
+                .map(this::convertToDTO)
+                .collect(Collectors.toList());
+    }
+
+    public AuctionDTO updateAuctionImage(Integer id, MultipartFile image) throws IOException {
+        AuctionDTO auction = getAuctionById(id)
+                .orElseThrow(() -> new NoSuchElementException("Auction with ID " + id + " not found"));
+
+        if (image == null || image.isEmpty()) {
+            throw new IOException("Invalid image file");
+        }
+
+        // Use absolute path based on user.dir to avoid relative path issues
+        String uploadDir = System.getProperty("user.dir") + File.separator + "images" + File.separator;
+        File uploadPath = new File(uploadDir);
+        if (!uploadPath.exists() && !uploadPath.mkdirs()) {
+            throw new IOException("Failed to create upload directory: " + uploadDir);
+        }
+
+        String fileName = System.currentTimeMillis() + "_" + image.getOriginalFilename();
+        File destination = new File(uploadDir + fileName);
+        image.transferTo(destination);
+
+        // Save the relative path for client usage (e.g., "/images/filename.jpg")
+        auction.setImage("/images/" + fileName);
+
+        // Update the auction entity with new image path
+        return updateAuction(id, auction);
+    }
+
+
+
 
     // === Mapping methods ===
 
     private AuctionDTO convertToDTO(Auction auction) {
         AuctionDTO dto = new AuctionDTO();
-        dto.setId(auction.getId().longValue());
+        dto.setId((int) auction.getId().longValue());
         dto.setTitle(auction.getTitle());
         dto.setDescription(auction.getDescription());
         dto.setImage(auction.getImage());
@@ -98,7 +176,7 @@ public class AuctionService {
     private Auction convertToEntity(AuctionDTO dto) {
         Auction auction = new Auction();
         if (dto.getId() != null) {
-            auction.setId(dto.getId().intValue());
+            auction.setId(dto.getId());
         }
         auction.setTitle(dto.getTitle());
         auction.setDescription(dto.getDescription());

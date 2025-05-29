@@ -12,7 +12,9 @@ import jakarta.transaction.Transactional;
 import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Service
@@ -84,6 +86,20 @@ public class BidService {
 
     public BigDecimal getHighestBidForAuction(Integer auctionId) {
         return bidRepository.findHighestBidByAuctionId(auctionId);
+    }
+    public List<Map<String, Object>> getBidsWithAuctionDetailsByUserId(Integer userId) {
+        List<Bid> bids = bidRepository.findByUserIdOrderByBidTimeDesc(userId);
+
+        return bids.stream().map(bid -> {
+            Map<String, Object> bidMap = new HashMap<>();
+            bidMap.put("id", bid.getId());
+            bidMap.put("title", bid.getAuction().getTitle());
+            bidMap.put("description", bid.getAuction().getDescription());
+            bidMap.put("amount", bid.getAmount().doubleValue());
+            bidMap.put("bid_time", bid.getBidTime());
+            bidMap.put("payment_status", bid.getPaymentStatus());
+            return bidMap;
+        }).toList();
     }
 
 

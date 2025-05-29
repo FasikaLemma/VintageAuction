@@ -1,8 +1,11 @@
 package com.auction.labProject.controller;
 
+import com.auction.labProject.dto.ApiResponse;
 import com.auction.labProject.dto.CategoryDTO;
 import com.auction.labProject.service.CategoryService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -20,23 +23,18 @@ public class CategoryController {
         return categoryService.getAllCategories();
     }
 
-    @GetMapping("/{id}")
-    public Optional<CategoryDTO> getCategoryById(@PathVariable Integer id) {
-        return categoryService.getCategoryById(id);
-    }
+
 
     @PostMapping
-    public CategoryDTO createCategory(@RequestBody CategoryDTO categoryDTO) {
-        return categoryService.createCategory(categoryDTO);
-    }
-
-    @PatchMapping("/{id}")
-    public CategoryDTO updateCategory(@PathVariable Integer id, @RequestBody CategoryDTO categoryDTO) {
-        return categoryService.updateCategory(id, categoryDTO);
+    public ResponseEntity<CategoryDTO> createCategory(@RequestBody CategoryDTO categoryDTO) {
+        CategoryDTO createdCategory = categoryService.createCategory(categoryDTO);
+        return new ResponseEntity<>(createdCategory, HttpStatus.CREATED);
     }
 
     @DeleteMapping("/{id}")
-    public void deleteCategory(@PathVariable Integer id) {
+    public ResponseEntity<ApiResponse<Object>> deleteCategory(@PathVariable Integer id) {
         categoryService.deleteCategory(id);
-    }
+        return ResponseEntity.ok(
+                new ApiResponse<>("success", "Category deleted successfully", null)
+        );    }
 }

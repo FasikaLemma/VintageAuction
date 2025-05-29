@@ -1,6 +1,6 @@
 package com.auction.labProject.entity.enums;
 
 public enum PaymentStatus {
-    PENDING,
-    PAID
+    PENDING, PAID, FAILED
 }
+
