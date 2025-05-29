@@ -11,19 +11,15 @@ export const Login = () => {
 
 const handleLogin = async (e) => {
   e.preventDefault();
-  setError(""); // Clear previous errors
+  setError("");
 
   const success = await login({ email, password }, setError);
 
   if (!success) {
-    // Don't navigate, error is already shown via setError
     return;
   }
 
-  // No need to navigate here — your login() handles it on success
 };
-
-
 
     return (
         <div className="flex flex-col justify-center items-center h-screen bg-gradient-to-b from-[#4e3629] to-[#d2b48c] overflow-hidden">

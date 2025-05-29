@@ -1,16 +1,23 @@
-import React, { useState, useEffect, useContext } from "react";
+import { useEffect, useState } from "react";
 import { FaChevronDown, FaChevronUp } from "react-icons/fa";
 import AdminHeader from "../components/AdminHeader";
 import Footer from "../components/Footer";
 import Header from "../components/Header";
-import { AuthContext } from "../context/AuthContext";
 
 export const Help = () => {
     const [faqs, setFaqs] = useState([]);
     const [openIndex, setOpenIndex] = useState(null);
-    const [isAdmin, setIsAdmin] = useState(false); // Default is user view
+    const [isAdmin, setIsAdmin] = useState(false);
 
-    const { accessToken } = useContext(AuthContext);
+    const  accessToken  = localStorage.getItem("accessToken");
+
+    useEffect(() => {
+        const storedUser = localStorage.getItem("user");
+        if (storedUser) {
+            const parsedUser = JSON.parse(storedUser);
+            setIsAdmin(parsedUser.role === "admin");
+        }
+    }, []);
 
     useEffect(() => {
         const fetchFaqs = async () => {
@@ -45,7 +52,6 @@ export const Help = () => {
 
     return (
         <div className="flex flex-col min-h-screen bg-gradient-to-b from-[#d2b48c] to-[#4e3629] text-[#3b3024]">
-            {/* Render correct header based on role */}
             {isAdmin ? <AdminHeader /> : <Header />}
 
             <div className="container mx-auto p-6 max-w-3xl flex-grow">

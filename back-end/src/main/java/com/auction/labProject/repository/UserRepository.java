@@ -13,6 +13,9 @@ public interface UserRepository extends JpaRepository<User, Integer> {
     Optional<User> findByEmail(String email);
     Optional<User> findByUsername(String username);
 
+    // Remove this method because User entity doesn't have resetToken
+    // Optional<User> findByResetToken(String resetToken);
+
     // Refresh token methods
     Optional<User> findByRefreshToken(String refreshToken);
 

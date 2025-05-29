@@ -1,178 +1,105 @@
-import React, { useState, useEffect, useContext } from "react";
+import { useContext, useEffect, useState } from "react";
+import { FaChevronDown, FaChevronUp } from "react-icons/fa";
 import AdminHeader from "../components/AdminHeader";
 import Footer from "../components/Footer";
-import { AuthContext } from "../context/AuthContext"; // Adjust path if needed
+import Header from "../components/Header";
+import { AuthContext } from "../context/AuthContext";
 
-const Faqs = () => {
+export const Help = () => {
+    const [faqs, setFaqs] = useState([]);
+    const [openIndex, setOpenIndex] = useState(null);
+    const [isAdmin, setIsAdmin] = useState(false);
+
     const { accessToken } = useContext(AuthContext);
 
-    const [faqs, setFaqs] = useState([]);
-    const [newQuestion, setNewQuestion] = useState("");
-    const [newAnswer, setNewAnswer] = useState("");
-    const [error, setError] = useState("");
-
-    // Fetch FAQs from backend
-    const fetchFaqs = async () => {
-        try {
-            const response = await fetch("http://localhost:8081/api/faqs", {
-                headers: {
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${accessToken}`,
-                },
-            });
-
-            if (!response.ok) {
-                throw new Error("Failed to fetch FAQs");
-            }
-
-            const data = await response.json();
-            setFaqs(data);
-        } catch (err) {
-            setError(err.message);
+    useEffect(() => {
+        const storedUser = localStorage.getItem("user");
+        if (storedUser) {
+            const parsedUser = JSON.parse(storedUser);
+            setIsAdmin(parsedUser.role === "admin");
         }
-    };
+    }, []);
 
     useEffect(() => {
+        const fetchFaqs = async () => {
+            try {
+                const response = await fetch("http://localhost:8081/api/faqs", {
+                    method: "GET",
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: `Bearer ${accessToken}`,
+                    },
+                });
+
+                if (!response.ok) {
+                    throw new Error("Failed to fetch FAQs");
+                }
+
+                const data = await response.json();
+                setFaqs(data);
+            } catch (error) {
+                console.error("Error fetching FAQs:", error.message);
+            }
+        };
+
         if (accessToken) {
             fetchFaqs();
         }
     }, [accessToken]);
 
-    const handleAddFAQ = async () => {
-        if (!newQuestion || !newAnswer) {
-            setError("Both question and answer are required.");
-            return;
-        }
-
-        try {
-            const response = await fetch("http://localhost:8081/api/faqs", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${accessToken}`,
-                },
-                body: JSON.stringify({
-                    question: newQuestion,
-                    answer: newAnswer,
-                }),
-            });
-
-            if (!response.ok) {
-                throw new Error("Failed to add FAQ");
-            }
-
-            const newFaq = await response.json();
-            setFaqs([newFaq, ...faqs]);
-            setNewQuestion("");
-            setNewAnswer("");
-            setError("");
-        } catch (err) {
-            setError(err.message);
-        }
-    };
-
-    const handleDeleteFAQ = async (faqId) => {
-        try {
-            const response = await fetch(`http://localhost:8081/api/faqs/${faqId}`, {
-                method: "DELETE",
-                headers: {
-                    Authorization: `Bearer ${accessToken}`,
-                },
-            });
-
-            if (!response.ok) {
-                throw new Error("Failed to delete FAQ");
-            }
-
-            setFaqs(faqs.filter(faq => faq.id !== faqId));
-        } catch (err) {
-            setError(err.message);
-        }
+    const toggleFAQ = (index) => {
+        setOpenIndex(openIndex === index ? null : index);
     };
 
     return (
-        <div className="flex flex-col min-h-screen bg-white">
-            <AdminHeader />
-            <div className="flex-grow container mx-auto p-6 text-[#3b3024]">
-                <h1 className="text-3xl font-bold mb-6 text-center">Help & Support</h1>
-                <p className="text-lg text-center">
-                    Need assistance? Browse through our FAQ or contact our support team.
+        <div className="flex flex-col min-h-screen bg-gradient-to-b from-[#d2b48c] to-[#4e3629] text-[#3b3024]">
+            {isAdmin ? <AdminHeader /> : <Header />}
+
+            <div className="container mx-auto p-6 max-w-3xl flex-grow">
+                <h1 className="text-4xl font-extrabold text-center mb-4">Help & Support</h1>
+                <p className="text-lg text-center text-[#6b5b4f]">
+                    Need assistance? Browse through our FAQ or contact our support team for help.
                 </p>
 
-                {error && (
-                    <div className="text-red-600 text-center my-4">{error}</div>
-                )}
-
-                {/* FAQ Table */}
                 <div className="mt-6">
-                    <h2 className="text-2xl font-semibold mb-2">Frequently Asked Questions</h2>
-                    <div className="overflow-x-auto">
-                        <table className="min-w-full border border-gray-300 bg-[#f8f4e3] shadow-md rounded-lg">
-                            <thead>
-                                <tr className="bg-[#503e35] text-white">
-                                    <th className="px-4 py-2 text-left">Question</th>
-                                    <th className="px-4 py-2 text-left">Answer</th>
-                                    <th className="px-4 py-2 text-left">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {faqs.length > 0 ? (
-                                    faqs.map((faq) => (
-                                        <tr key={faq.id} className="border-b border-gray-300 hover:bg-gray-100">
-                                            <td className="px-4 py-2 font-bold">{faq.question}</td>
-                                            <td className="px-4 py-2">{faq.answer}</td>
-                                            <td className="px-4 py-2">
-                                                <button
-                                                    onClick={() => handleDeleteFAQ(faq.id)}
-                                                    className="bg-red-600 text-white px-3 py-1 rounded-md hover:bg-red-700"
-                                                >
-                                                    Delete
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    ))
-                                ) : (
-                                    <tr>
-                                        <td colSpan="3" className="px-4 py-2 text-center">
-                                            No FAQs available.
-                                        </td>
-                                    </tr>
-                                )}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
+                    <h2 className="text-2xl font-semibold text-center mb-4">Frequently Asked Questions</h2>
 
-                {/* Add New FAQ */}
-                <div className="mt-6">
-                    <h2 className="text-2xl font-semibold mb-2">Add a New FAQ</h2>
-                    <div className="bg-[#f8f4e3] p-4 rounded-lg shadow-md">
-                        <input
-                            type="text"
-                            placeholder="Enter question"
-                            value={newQuestion}
-                            onChange={(e) => setNewQuestion(e.target.value)}
-                            className="w-full p-2 border rounded-md mb-2"
-                        />
-                        <textarea
-                            placeholder="Enter answer"
-                            value={newAnswer}
-                            onChange={(e) => setNewAnswer(e.target.value)}
-                            className="w-full p-2 border rounded-md mb-2"
-                            rows="3"
-                        />
-                        <button
-                            onClick={handleAddFAQ}
-                            className="bg-[#503e35] text-white px-4 py-2 rounded-md hover:bg-[#3b3024]"
-                        >
-                            Add FAQ
-                        </button>
+                    <div className="space-y-4">
+                        {faqs.map((faq, index) => (
+                            <div
+                                key={faq.id}
+                                className="bg-white p-5 rounded-2xl shadow-lg transition duration-300 hover:shadow-xl"
+                            >
+                                <button
+                                    onClick={() => toggleFAQ(index)}
+                                    className="w-full flex justify-between items-center text-lg font-semibold focus:outline-none"
+                                >
+                                    {faq.question}
+                                    <span className="text-[#8a6f54] text-xl">
+                                        {openIndex === index ? <FaChevronUp /> : <FaChevronDown />}
+                                    </span>
+                                </button>
+
+                                <div
+                                    className={`transition-all duration-300 overflow-hidden ${
+                                        openIndex === index ? "max-h-40 opacity-100 mt-2" : "max-h-0 opacity-0"
+                                    }`}
+                                >
+                                    <p className="text-gray-700">{faq.answer}</p>
+                                </div>
+                            </div>
+                        ))}
+
+                        {faqs.length === 0 && (
+                            <p className="text-center text-white mt-4">No FAQs available.</p>
+                        )}
                     </div>
                 </div>
             </div>
+
             <Footer />
         </div>
     );
 };
 
-export default Faqs;
+export default Help;

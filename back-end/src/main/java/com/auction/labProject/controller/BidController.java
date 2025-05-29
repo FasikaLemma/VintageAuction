@@ -1,5 +1,6 @@
 package com.auction.labProject.controller;
 
+import com.auction.labProject.dto.ApiResponse;
 import com.auction.labProject.dto.PlaceBidDTO;
 import com.auction.labProject.entity.Bid;
 import com.auction.labProject.service.BidService;
@@ -122,5 +123,56 @@ public class BidController {
         }
     }
 
+    @GetMapping("/user")
+    public ResponseEntity<?> getBidsByCurrentUser(@RequestHeader("Authorization") String authHeader) {
+        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(new ApiResponse<>(
+                            "error",
+                            "Authorization header missing or invalid",
+                            null
+                    ));
+        }
+
+        String token = authHeader.substring(7); // remove "Bearer "
+        Integer userId;
+        try {
+            userId = jwtTokenUtil.extractUserId(token);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(new ApiResponse<>(
+                            "error",
+                            "Invalid or expired token",
+                            null
+                    ));
+        }
+
+        try {
+            List<Map<String, Object>> userBids = bidService.getBidsWithAuctionDetailsByUserId(userId);
+            if (userBids.isEmpty()) {
+                return ResponseEntity.status(HttpStatus.OK)
+                        .body(new ApiResponse<>(
+                                "success",
+                                "No bids found.",
+                                List.of()
+                        ));
+            } else {
+                return ResponseEntity.ok(
+                        new ApiResponse<>(
+                                "success",
+                                "Bids retrieved successfully",
+                                userBids
+                        )
+                );
+            }
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(new ApiResponse<>(
+                            "error",
+                            "Failed to fetch bids: " + e.getMessage(),
+                            null
+                    ));
+        }
+    }
 
 }

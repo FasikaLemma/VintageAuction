@@ -9,11 +9,11 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
-
 import java.io.IOException;
 import java.nio.file.*;
 import java.sql.Timestamp;
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -93,69 +93,18 @@ public class UserService {
         return userRepository.save(user);
     }
 
-    public User updateProfile(User user, String username, String firstName, String lastName, String phone, String address, MultipartFile profilePicture) throws IOException {
-        if (username != null) user.setUsername(username);
-        if (firstName != null) user.setFirstName(firstName);
-        if (lastName != null) user.setLastName(lastName);
-        if (phone != null) user.setPhone(phone);
-        if (address != null) user.setAddress(address);
+    public User updateProfile(User user, String username, String firstName, String lastName, String phone, String address, String profilePicture) throws IOException {
+        if (username != null && !username.isBlank()) user.setUsername(username);
+        if (firstName != null && !firstName.isBlank()) user.setFirstName(firstName);
+        if (lastName != null && !lastName.isBlank()) user.setLastName(lastName);
+        if (phone != null && !phone.isBlank()) user.setPhone(phone);
+        if (address != null && !address.isBlank()) user.setAddress(address);
+        if (profilePicture != null && !profilePicture.isBlank()) user.setProfilePicture(profilePicture);
 
-        if (profilePicture != null && !profilePicture.isEmpty()) {
-            String extension = StringUtils.getFilenameExtension(profilePicture.getOriginalFilename());
-            if (extension == null || !List.of("jpg", "jpeg", "png", "gif").contains(extension.toLowerCase())) {
-                throw new IllegalArgumentException("Invalid file type");
-            }
-
-            Path uploadDir = Paths.get("uploads");
-            if (!Files.exists(uploadDir)) {
-                Files.createDirectories(uploadDir);
-            }
-
-            // Delete old file if exists
-            if (user.getProfilePicture() != null) {
-                Path oldPath = Paths.get("uploads", Paths.get(user.getProfilePicture()).getFileName().toString());
-                if (Files.exists(oldPath)) {
-                    Files.delete(oldPath);
-                }
-            }
-
-            String fileName = "profile_" + user.getId() + "_" + System.currentTimeMillis() + "." + extension;
-            Path filePath = uploadDir.resolve(fileName);
-            Files.copy(profilePicture.getInputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
-
-            user.setProfilePicture("/uploads/" + fileName);
-        }
 
         return userRepository.save(user);
     }
 
-    public Optional<User> updateUser(Integer id, User updatedUser) {
-        return userRepository.findById(id).map(existingUser -> {
-            existingUser.setFirstName(updatedUser.getFirstName());
-            existingUser.setLastName(updatedUser.getLastName());
-            existingUser.setUsername(updatedUser.getUsername());
-            existingUser.setEmail(updatedUser.getEmail());
-            existingUser.setPhone(updatedUser.getPhone());
-            existingUser.setDob(updatedUser.getDob());
-            existingUser.setGender(updatedUser.getGender());
-            existingUser.setAddress(updatedUser.getAddress());
-            existingUser.setProfilePicture(updatedUser.getProfilePicture());
-            existingUser.setRole(updatedUser.getRole());
-
-            if (updatedUser.getPasswordHash() != null && !updatedUser.getPasswordHash().isEmpty()) {
-                existingUser.setPasswordHash(updatedUser.getPasswordHash());
-            }
-
-            if (updatedUser.getRefreshToken() != null) {
-                existingUser.setRefreshToken(updatedUser.getRefreshToken());
-            }
-            if (updatedUser.getRefreshTokenExpiry() != null) {
-                existingUser.setRefreshTokenExpiry(updatedUser.getRefreshTokenExpiry());
-            }
-
-            return userRepository.save(existingUser);
-        });
-    }
 
     public Optional<User> findByRefreshToken(String refreshToken) {
         return userRepository.findByRefreshToken(refreshToken);
@@ -178,7 +127,7 @@ public class UserService {
     }
 
     public String saveProfilePicture(MultipartFile file) throws IOException {
-        String folder = "uploads";
+        String folder = "images";
         String filename = UUID.randomUUID() + "_" + file.getOriginalFilename();
         Path directory = Paths.get(folder);
         Files.createDirectories(directory);
@@ -186,6 +135,61 @@ public class UserService {
         Path filepath = directory.resolve(filename);
         Files.copy(file.getInputStream(), filepath, StandardCopyOption.REPLACE_EXISTING);
 
-        return "/uploads/" + filename;
+        return "/images/" + filename;
     }
+
+    public boolean changePassword(Integer userId, String currentPassword, String newPassword) {
+        Optional<User> optionalUser = userRepository.findById(userId);
+        if (optionalUser.isEmpty()) {
+            throw new NoSuchElementException("User not found");
+        }
+
+        User user = optionalUser.get();
+
+        // Check if current password matches
+        if (!passwordEncoder.matches(currentPassword, user.getPasswordHash())) {
+            return false; // Incorrect current password
+        }
+
+        // Encode and update new password
+        String encodedNewPassword = passwordEncoder.encode(newPassword);
+        user.setPasswordHash(encodedNewPassword);
+        userRepository.save(user);
+
+        return true;
+    }
+
+    public User updateProfilePicture(Integer userId, MultipartFile profilePicture) throws IOException {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new NoSuchElementException("User not found"));
+
+        if (profilePicture == null || profilePicture.isEmpty()) {
+            throw new IllegalArgumentException("Profile picture file is missing or empty");
+        }
+
+        // Validate file type
+        String extension = StringUtils.getFilenameExtension(profilePicture.getOriginalFilename());
+        if (extension == null || !List.of("jpg", "jpeg", "png", "gif").contains(extension.toLowerCase())) {
+            throw new IllegalArgumentException("Invalid file type");
+        }
+
+        if (user.getProfilePicture() != null) {
+            Path oldPath = Paths.get("images", Paths.get(user.getProfilePicture()).getFileName().toString());
+
+            // Only delete if it's a file and exists
+            if (Files.exists(oldPath) && Files.isRegularFile(oldPath)) {
+                Files.delete(oldPath);
+            }
+        }
+
+
+        // Save new file
+        String filePath = saveProfilePicture(profilePicture);
+        user.setProfilePicture(filePath);
+
+        return userRepository.save(user);
+    }
+
+
+
 }

@@ -39,10 +39,7 @@ public class CategoryService {
                 .collect(Collectors.toList());
     }
 
-    public Optional<CategoryDTO> getCategoryById(Integer id) {
-        return categoryRepository.findById(id)
-                .map(this::convertToDTO);
-    }
+
 
     public CategoryDTO createCategory(CategoryDTO categoryDTO) {
         Category category = convertToEntity(categoryDTO);
@@ -50,18 +47,7 @@ public class CategoryService {
         return convertToDTO(savedCategory);
     }
 
-    public CategoryDTO updateCategory(Integer id, CategoryDTO categoryDTO) {
-        Optional<Category> optionalCategory = categoryRepository.findById(id);
 
-        if (optionalCategory.isPresent()) {
-            Category category = optionalCategory.get();
-            category.setName(categoryDTO.getName()); // Only updating name here
-            Category updatedCategory = categoryRepository.save(category);
-            return convertToDTO(updatedCategory);
-        } else {
-            throw new RuntimeException("Category not found with id " + id);
-        }
-    }
 
     public void deleteCategory(Integer id) {
         if (!categoryRepository.existsById(id)) {

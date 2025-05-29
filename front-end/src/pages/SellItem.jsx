@@ -1,9 +1,8 @@
-import React, { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import AdminHeader from "../components/AdminHeader";
 import Footer from "../components/Footer";
 import auctions from "../data/auctions";
-
 const SellItem = () => {
     const navigate = useNavigate();
     const [auctionsState, setAuctions] = useState(auctions);
@@ -18,22 +17,41 @@ const SellItem = () => {
 
     const [successMessage, setSuccessMessage] = useState("");
     const [errorMessage, setErrorMessage] = useState("");
+    const accessToken=localStorage.getItem("accessToken");
+ const [categories, setCategories] = useState([]);
 
-    const categories = [
-        { value: "Artifacts", label: "Artifacts" },
-        { value: "Collectibles", label: "Collectibles" },
-        { value: "Jewelry", label: "Jewelry" },
-        { value: "Furniture", label: "Furniture" },
-        { value: "Vintage-Clothing", label: "Vintage-Clothing" },
-        { value: "Paintings", label: "Paintings" },
-    ];
+useEffect(() => {
+    const fetchCategories = async () => {
+        try {
+            const response = await fetch("http://localhost:8081/api/categories", {
+                method: "GET",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+            });
 
-    const handleChange = (e) => {
-        setFormData({
-            ...formData,
-            [e.target.name]: e.target.value,
-        });
+            if (!response.ok) {
+                throw new Error("Failed to fetch categories");
+            }
+
+            const data = await response.json();
+            setCategories(data);
+        } catch (error) {
+            console.error("Error fetching categories:", error);
+        }
     };
+
+    fetchCategories();
+}, []);
+
+
+const handleChange = (e) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({
+        ...prev,
+        [name]: name === "categoryId" ? parseInt(value) : value,
+    }));
+};
 
     const handleFileChange = (event) => {
         const file = event.target.files[0];
@@ -42,32 +60,51 @@ const SellItem = () => {
         }
     };
 
-    const handleSubmit = (e) => {
-        e.preventDefault();
+    const handleSubmit = async (e) => {
+    e.preventDefault();
 
-        if (!formData.title || !formData.description || !formData.startingPrice || !formData.endTime || !formData.categoryName || !formData.image) {
-            setErrorMessage("Please fill in all fields.");
-            return;
+    if (
+        !formData.title ||
+        !formData.description ||
+        !formData.startingPrice ||
+        !formData.endTime ||
+        !formData.categoryId ||
+        !formData.image
+    ) {
+        setErrorMessage("Please fill in all fields.");
+        return;
+    }
+
+    const multipartData = new FormData();
+    multipartData.append("title", formData.title);
+    multipartData.append("description", formData.description);
+    multipartData.append("startingPrice", formData.startingPrice);
+    multipartData.append("endTime", formData.endTime);
+    multipartData.append("categoryId", formData.categoryId);
+    multipartData.append("image", formData.image);
+
+    try {
+        const response = await fetch("http://localhost:8081/api/auctions", {
+            method: "POST",
+            body: multipartData,
+            headers: {
+                    "Authorization": `Bearer ${accessToken}`,
+                },
+        });
+
+        if (!response.ok) {
+            throw new Error("Failed to create auction");
         }
 
-        const newAuction = {
-            id: auctionsState.length + 1,
-            title: formData.title,
-            description: formData.description,
-            image: URL.createObjectURL(formData.image),
-            starting_price: parseFloat(formData.startingPrice),
-            end_time: new Date(formData.endTime).toISOString(),
-            seller_id: 2,
-            created_at: new Date().toISOString(),
-        };
-
-        setAuctions([...auctionsState, newAuction]); // Add the new auction to the state
+        const result = await response.json();
         setSuccessMessage("Auction created successfully!");
+        setTimeout(() => navigate("/admin"), 2000);
+    } catch (error) {
+        console.error("Error creating auction:", error);
+        setErrorMessage("Error submitting auction. Please try again.");
+    }
+};
 
-        setTimeout(() => {
-            navigate("/admin"); // Redirect to admin after 2 seconds
-        }, 2000);
-    };
 
     return (
         <div className="min-h-screen flex flex-col">
@@ -89,20 +126,22 @@ const SellItem = () => {
                         />
 
                         <label className="block font-semibold text-[#3b3024]">Category:</label>
-                        <select 
-                            name="categoryName" 
-                            value={formData.categoryName} 
-                            onChange={handleChange} 
-                            required 
-                            className="w-full p-2 mb-4 border rounded"
-                        >
-                            <option value="">Select a Category</option>
-                            {categories.map((category) => (
-                                <option key={category.value} value={category.value}>
-                                    {category.label}
-                                </option>
-                            ))}
-                        </select>
+<select
+    name="categoryId"
+    value={formData.categoryId}
+    onChange={handleChange} 
+    className="w-full p-2 mb-4 border rounded"
+    required
+>
+    <option value="">Select Category</option>
+    {categories.map((category) => (
+        <option key={category.id} value={category.id}>
+            {category.name}
+        </option>
+    ))}
+</select>
+
+
 
                         <label className="block font-semibold text-[#3b3024]">Description:</label>
                         <textarea 

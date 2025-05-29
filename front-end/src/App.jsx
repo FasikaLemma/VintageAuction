@@ -8,12 +8,14 @@ import AdminAccount from "./pages/AdminAccount";
 import AdminDashboard from './pages/AdminDashboard';
 import AdminPayments from "./pages/AdminPayments";
 import Category from "./pages/Category";
+
 import Checkout from "./pages/Checkout";
 import Dashboard from "./pages/Dashboard";
 import Faqs from "./pages/Faqs";
 import ForgotPassword from "./pages/ForgotPassword";
 import Help from "./pages/Help";
 import { Login } from "./pages/Login";
+import ManageCategories from "./pages/ManageCategories";
 import MyBids from "./pages/MyBids";
 import OrderConfirmation from "./pages/OrderConfirmation";
 import PlaceBid from "./pages/PlaceBid";
@@ -71,6 +73,8 @@ function App() {
           <Route path="/receipt" element={<PrivateRoute element={<Receipt />} />} />
           <Route path="/my-bids" element={<PrivateRoute element={<MyBids />} />} />
           <Route path="/payment-verification" element={<PrivateRoute element={<PaymentVerification />} />} />
+          <Route path="/manage-categories" element={<PrivateRoute element={<ManageCategories />} />} />
+
         </Routes>
       </BidProvider>
     </AuthProvider>

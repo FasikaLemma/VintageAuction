@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 export const ResetPassword = () => {
@@ -30,11 +30,12 @@ export const ResetPassword = () => {
 
         setIsLoading(true);
         try {
-            const response = await fetch("http://localhost/vintage-auction/auction-backend/reset-password.php", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ token, password: newPassword }),
-            });
+            const response = await fetch("http://localhost:8081/api/password-resets", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token, newPassword }),
+});
+
 
             const data = await response.json();
 

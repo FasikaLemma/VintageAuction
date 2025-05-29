@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { FaUser } from "react-icons/fa";
+import AdminHeader from "../components/AdminHeader";
 import Footer from "../components/Footer";
 import Header from "../components/Header";
-
 const Profile = () => {
     const [profile, setProfile] = useState({
         profile_picture: "",
@@ -19,11 +19,31 @@ const Profile = () => {
     const [errorMessage, setErrorMessage] = useState(null);
     const [successMessage, setSuccessMessage] = useState(null);
     const [selectedFile, setSelectedFile] = useState(null);
+    const accessToken=localStorage.getItem("accessToken");
+    const [isAdmin, setIsAdmin] = useState(null);
+const [previewImage, setPreviewImage] = useState("");
 
+useEffect(() => {
+    const userDataString = localStorage.getItem("user");
+    if (userDataString) {
+        try {
+            const userData = JSON.parse(userDataString);
+            const role = userData?.role?.trim()?.toUpperCase();
+            setIsAdmin(role === "ADMIN");
+        } catch (error) {
+            console.error("Error parsing user from localStorage:", error);
+            setIsAdmin(false);
+        }
+    } else {
+        setIsAdmin(false);
+    }
+}, []);
+
+
+    
 useEffect(() => {
     const fetchProfile = async () => {
         try {
-            const accessToken = localStorage.getItem("accessToken"); // or wherever you store it
 
             if (!accessToken) {
                 console.error("No access token found");
@@ -69,71 +89,119 @@ useEffect(() => {
     };
 
     const handleUpdate = async () => {
-        if (!hasChanges()) return;
+  if (!hasChanges()) return;
 
-        setIsUpdating(true);
-        setErrorMessage(null);
-        setSuccessMessage(null);
+  setIsUpdating(true);
+  setErrorMessage(null);
+  setSuccessMessage(null);
 
-        try {
-            const formData = new FormData();
-            formData.append("username", profile.username);
-            formData.append("first_name", profile.first_name);
-            formData.append("last_name", profile.last_name);
-            formData.append("phone", profile.phone);
-            formData.append("address", profile.address);
-            if (selectedFile) {
-                formData.append("profile_picture", selectedFile);
-            }
+  try {
+    // 1. Update profile info (without picture)
+    const profilePayload = {
+      username: profile.username,
+      first_name: profile.first_name,
+      last_name: profile.last_name,
+      phone: profile.phone,
+      address: profile.address,
+    };
 
-            const response = await fetch("http://localhost/vintage-auction/auction-backend/updateProfile.php", {
-                method: "POST",
-                credentials: "include",
-                body: formData,
-            });
+    const responseProfile = await fetch("http://localhost:8081/api/users/profile", {
+      method: "PATCH", // PATCH because it's an update
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify(profilePayload),
+    });
 
-            const data = await response.json();
+    const dataProfile = await responseProfile.json();
 
-            if (data.status === "success") {
-                setSuccessMessage("Profile updated successfully!");
-                setOriginalProfile(JSON.parse(JSON.stringify(profile)));
-                if (data.profile_picture) {
-                    setProfile((prev) => ({ ...prev, profile_picture: data.profile_picture }));
-                }
-            } else {
-                setErrorMessage("Failed to update profile");
-            }
-        } catch (error) {
-            console.error("Error updating profile:", error);
-            setErrorMessage("Error updating profile.");
-        } finally {
-            setIsUpdating(false);
+    if (!responseProfile.ok || dataProfile.status !== "success") {
+      setErrorMessage(dataProfile.message || "Failed to update profile info");
+      setIsUpdating(false);
+      return;
+    }
+
+    if (selectedFile) {
+      const formData = new FormData();
+      formData.append("profile_picture", selectedFile);
+
+      const responsePicture = await fetch("http://localhost:8081/api/users/profile/picture", {
+        method: "PATCH", // or PATCH depending on your backend
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: formData,
+      });
+
+      const dataPicture = await responsePicture.json();
+
+      if (!responsePicture.ok || dataPicture.status !== "success") {
+        setErrorMessage(dataPicture.message || "Failed to update profile picture");
+        setIsUpdating(false);
+        return;
+      }
+
+      if (dataPicture.profile_picture) {
+        setProfile((prev) => ({ ...prev, profile_picture: dataPicture.profile_picture }));
+      }
+    }
+
+    setOriginalProfile(JSON.parse(JSON.stringify(profile)));
+    setSuccessMessage("Profile updated successfully!");
+    setSelectedFile(null);
+
+  } catch (error) {
+    console.error("Error updating profile:", error);
+    setErrorMessage("Error updating profile.");
+  } finally {
+    setIsUpdating(false);
+  }
+};
+
+
+useEffect(() => {
+    return () => {
+        if (previewImage) {
+            URL.revokeObjectURL(previewImage);
         }
     };
+}, [previewImage]);
 
     const handleFileChange = (event) => {
         const file = event.target.files[0];
-        if (file) {
-            setSelectedFile(file);
-            const imageUrl = URL.createObjectURL(file);
-            setProfile((prev) => ({ ...prev, profile_picture: imageUrl }));
-        }
+        if (!file) return;
+
+    const imageUrl = URL.createObjectURL(file);
+    setPreviewImage(imageUrl); 
+    setSelectedFile(file);  
     };
+
+    if (isAdmin === null) {
+    return (
+        <div className="flex min-h-screen justify-center items-center text-2xl font-semibold">
+            Loading...
+        </div>
+    );
+}
+
 
     return (
         <div className="min-h-screen flex flex-col bg-gradient-to-b from-[#d2b48c] to-[#4e3629]">
-            <Header />
+{isAdmin ? <AdminHeader /> : <Header />}
             <section className="flex-grow py-12 mx-auto w-full max-w-2xl mb-4 mt-4 bg-white rounded-2xl shadow-2xl p-10">
                 <h1 className="text-4xl font-bold mb-8 text-center text-[#8c6e4f]">My Profile</h1>
 
                 <div className="flex justify-center mb-6 relative">
                     <label htmlFor="profile-upload" className="cursor-pointer">
                         {profile.profile_picture ? (
-<img 
-  src={`http://localhost:8081${profile.profile_picture}`}
-                                alt="Profile" 
-                                className="w-28 h-28 rounded-full object-cover border-4 border-gray-300"
-                            />
+                        <img
+  src={previewImage || `http://localhost:8081${profile.profile_picture}`}
+  alt="Profile Preview"
+  className="w-32 h-32 rounded-full object-cover shadow-md"
+/>
+
+
                         ) : (
                             <div className="w-28 h-28 flex items-center justify-center rounded-full bg-gray-200 border-4 border-gray-300">
                                 <FaUser className="text-gray-600 text-5xl" />

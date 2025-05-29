@@ -1,6 +1,6 @@
-import React, { useState } from "react";
+import { useState } from "react";
 
-const ResetPasswordModal = ({ isOpen, onClose, userId }) => {
+const ResetPasswordModal = ({ isOpen, onClose, accessToken }) => {
     const [currentPassword, setCurrentPassword] = useState("");
     const [newPassword, setNewPassword] = useState("");
     const [confirmNewPassword, setConfirmNewPassword] = useState("");
@@ -20,14 +20,13 @@ const ResetPasswordModal = ({ isOpen, onClose, userId }) => {
         }
 
         try {
-            const response = await fetch("http://localhost/vintage-auction/auction-backend/change_password.php", {
-                method: "PUT",
-                credentials: "include",
+            const response = await fetch("http://localhost:8081/api/users/change-password", {
+                method: "PATCH",
                 headers: {
                     "Content-Type": "application/json",
+                    Authorization: `Bearer ${accessToken}`,
                 },
                 body: JSON.stringify({
-                    user_id: userId,
                     current_password: currentPassword,
                     new_password: newPassword,
                 }),
@@ -41,7 +40,7 @@ const ResetPasswordModal = ({ isOpen, onClose, userId }) => {
                     onClose();
                 }, 2000);
             } else {
-                setError(data.message);
+                setError(data.message || "Password update failed.");
             }
         } catch (error) {
             setError("Something went wrong. Please try again.");
@@ -57,7 +56,6 @@ const ResetPasswordModal = ({ isOpen, onClose, userId }) => {
                 {success && <p className="text-green-500 text-sm text-center">{success}</p>}
 
                 <form onSubmit={handleSubmit}>
-                    {/* Current Password */}
                     <div className="mb-4">
                         <label className="block mb-1 text-gray-700">Current Password</label>
                         <input
@@ -70,7 +68,6 @@ const ResetPasswordModal = ({ isOpen, onClose, userId }) => {
                         />
                     </div>
 
-                    {/* New Password */}
                     <div className="mb-4">
                         <label className="block mb-1 text-gray-700">New Password</label>
                         <input
@@ -83,7 +80,6 @@ const ResetPasswordModal = ({ isOpen, onClose, userId }) => {
                         />
                     </div>
 
-                    {/* Confirm New Password */}
                     <div className="mb-4">
                         <label className="block mb-1 text-gray-700">Confirm New Password</label>
                         <input
@@ -96,7 +92,6 @@ const ResetPasswordModal = ({ isOpen, onClose, userId }) => {
                         />
                     </div>
 
-                    {/* Buttons */}
                     <div className="flex justify-end gap-3">
                         <button
                             type="button"

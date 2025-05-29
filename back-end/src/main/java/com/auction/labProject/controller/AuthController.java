@@ -1,8 +1,12 @@
 package com.auction.labProject.controller;
 
+import com.auction.labProject.entity.PasswordReset;
 import com.auction.labProject.entity.User;
 import com.auction.labProject.repository.UserRepository;
 import com.auction.labProject.config.JwtTokenUtil;
+import com.auction.labProject.service.EmailService;
+import com.auction.labProject.service.PasswordResetService;
+
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletResponse;
@@ -15,9 +19,11 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.sql.Timestamp;
+import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
 import org.springframework.data.redis.core.RedisOperations;
@@ -39,16 +45,22 @@ public class AuthController {
     private final UserRepository userRepository;
     private final JwtTokenUtil jwtTokenUtil;
     private final RedisTemplate<String, Object> redisTemplate;
+    private final PasswordResetService passwordResetService;  // Add this
+    private final EmailService emailService;                  // Inject via constructor
 
     @Autowired  // Optional in newer Spring versions
     public AuthController(UserRepository userRepository,
                           BCryptPasswordEncoder passwordEncoder,
                           JwtTokenUtil jwtTokenUtil,
-                          RedisTemplate<String, Object> redisTemplate) {
+                          RedisTemplate<String, Object> redisTemplate,
+                          PasswordResetService passwordResetService,
+                          EmailService emailService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtTokenUtil = jwtTokenUtil;
         this.redisTemplate = redisTemplate;
+        this.passwordResetService = passwordResetService;  // Initialize here
+        this.emailService = emailService;
     }
 
     @PostMapping("/login")
@@ -216,4 +228,41 @@ public class AuthController {
         cookie.setAttribute("SameSite", "Strict");
         response.addCookie(cookie);
     }
+
+
+    @PostMapping("/request-reset")
+    public ResponseEntity<Map<String, Object>> requestPasswordReset(@RequestBody Map<String, String> request) {
+        String email = request.get("email");
+        Optional<User> optionalUser = userRepository.findByEmail(email);
+        if (optionalUser.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(
+                    Map.of("success", false, "error", "User not found")
+            );
+        }
+
+
+        User user = optionalUser.get();
+
+        // Delete any existing reset tokens for the user (by email)
+        passwordResetService.deleteByEmail(user.getEmail());
+
+        String token = UUID.randomUUID().toString();
+        LocalDateTime expiry = LocalDateTime.now().plusMinutes(30);
+
+        // Save new reset token in password_resets table
+        PasswordReset resetToken = new PasswordReset();
+        resetToken.setEmail(user.getEmail());
+        resetToken.setToken(token);
+        resetToken.setExpiresAt(expiry);
+        resetToken.setCreatedAt(Timestamp.valueOf(LocalDateTime.now()));
+        passwordResetService.saveResetToken(resetToken);
+
+        // Send reset link with token
+        String resetLink = "http://localhost:5173/reset-password?token=" + token;
+        emailService.sendResetEmail(user.getEmail(), resetLink);
+
+        return ResponseEntity.ok(Map.of("success", true, "message", "Reset link sent to your email"));
+    }
+
+
 }
