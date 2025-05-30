@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 const PaymentVerification = () => {
@@ -22,28 +22,39 @@ const PaymentVerification = () => {
     }, [location.search]);
 
     const verifyPayment = async (transactionId) => {
+        const accessToken = localStorage.getItem("accessToken");
+
+        if (!accessToken) {
+            setMessage("You must be logged in to verify payment.");
+            setLoading(false);
+            return;
+        }
+
         try {
             const response = await fetch(
-                `http://localhost/vintage-auction/auction-backend/verifyPayment.php?transaction_id=${transactionId}`,
+                `http://localhost:8081/api/payment/verify?tx_ref=${transactionId}`,
                 {
                     method: "GET",
-                    credentials: "include",
+                    headers: {
+                        "Authorization": `Bearer ${accessToken}`,
+                        "Content-Type": "application/json"
+                    }
                 }
             );
-    
+
             const data = await response.json();
             setLoading(false);
-    
+
             if (data.status === "success") {
                 setMessage("Payment successful! Redirecting...");
-    
+
                 const receiptData = {
                     ...data.data,
                     transaction_id: transactionId,
                 };
-    
+
                 setPaymentData(receiptData);
-    
+
                 setTimeout(() => {
                     navigate("/order-confirmation", { state: { receiptData } });
                 }, 3000);
@@ -56,7 +67,6 @@ const PaymentVerification = () => {
             setLoading(false);
         }
     };
-    
 
     return (
         <div className="flex flex-col items-center justify-center min-h-screen bg-gradient-to-b from-[#4e3629] to-[#d2b48c] py-12">

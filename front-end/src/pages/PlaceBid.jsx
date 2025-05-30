@@ -143,7 +143,7 @@ const fetchAuctionTime = async (auctionId) => {
             <div className="container mx-auto px-6 py-12">
                 <h1 className="text-3xl font-bold text-center text-[#3b3024] mb-6">Place Your Bid</h1>
                 <div className="max-w-lg mx-auto bg-white p-8 rounded-lg shadow-lg">
-                    <img src={`${item.image}`} alt={item.title} className="w-full h-64 object-cover mb-4 rounded" />
+                    <img src={`http://localhost:8081${item.image}`} alt={item.title} className="w-full h-64 object-cover mb-4 rounded" />
                     <h2 className="text-2xl font-semibold text-[#8c6e4f]">{item.title}</h2>
                     <p className="text-gray-700">{item.description}</p>
 

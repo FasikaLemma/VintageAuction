@@ -18,6 +18,7 @@ import { Login } from "./pages/Login";
 import ManageCategories from "./pages/ManageCategories";
 import MyBids from "./pages/MyBids";
 import OrderConfirmation from "./pages/OrderConfirmation";
+import PaymentVerification from "./pages/PaymentVerification";
 import PlaceBid from "./pages/PlaceBid";
 import Privacy from "./pages/Privacy";
 import Profile from "./pages/Profile";
@@ -27,7 +28,6 @@ import ResetPassword from "./pages/ResetPassword";
 import SellItem from "./pages/SellItem";
 import Terms from "./pages/Terms";
 import UpdateAuction from "./pages/UpdateAuction";
-import PaymentVerification from "./pages/paymentVerification";
 
 const PrivateRoute = ({ element }) => {
   const { loading } = React.useContext(AuthContext);
