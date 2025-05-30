@@ -4,7 +4,6 @@ import jakarta.persistence.*;
 
 import java.math.BigDecimal;
 import java.sql.Timestamp;
-
 @Entity
 @Table(name = "transactions")
 public class Transaction {
@@ -13,10 +12,15 @@ public class Transaction {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
+    private String firstName; // ✅ Add
+    private String lastName;  // ✅ Add
+
     @ManyToOne
+    @JoinColumn(name = "user_id")
     private User user;
 
     @ManyToOne
+    @JoinColumn(name = "auction_id")
     private Auction auction;
 
     @Column(unique = true)
@@ -28,73 +32,35 @@ public class Transaction {
 
     private Timestamp createdAt;
 
-    // Default constructor
-    public Transaction() {
-    }
-
     // Getters and setters
 
-    public Integer getId() {
-        return id;
-    }
+    public Integer getId() { return id; }
+    public void setId(Integer id) { this.id = id; }
 
-    public void setId(Integer id) {
-        this.id = id;
-    }
+    public String getFirstName() { return firstName; }  // ✅
+    public void setFirstName(String firstName) { this.firstName = firstName; }
 
-    public User getUser() {
-        return user;
-    }
+    public String getLastName() { return lastName; }  // ✅
+    public void setLastName(String lastName) { this.lastName = lastName; }
 
-    public void setUser(User user) {
-        this.user = user;
-    }
+    public User getUser() { return user; }
+    public void setUser(User user) { this.user = user; }
 
-    public Auction getAuction() {
-        return auction;
-    }
+    public Auction getAuction() { return auction; }
+    public void setAuction(Auction auction) { this.auction = auction; }
 
-    public void setAuction(Auction auction) {
-        this.auction = auction;
-    }
+    public String getTxRef() { return txRef; }
+    public void setTxRef(String txRef) { this.txRef = txRef; }
 
-    public String getTxRef() {
-        return txRef;
-    }
+    public BigDecimal getAmount() { return amount; }
+    public void setAmount(BigDecimal amount) { this.amount = amount; }
 
-    public void setTxRef(String txRef) {
-        this.txRef = txRef;
-    }
+    public String getEmail() { return email; }
+    public void setEmail(String email) { this.email = email; }
 
-    public BigDecimal getAmount() {
-        return amount;
-    }
+    public String getCurrency() { return currency; }
+    public void setCurrency(String currency) { this.currency = currency; }
 
-    public void setAmount(BigDecimal amount) {
-        this.amount = amount;
-    }
-
-    public String getEmail() {
-        return email;
-    }
-
-    public void setEmail(String email) {
-        this.email = email;
-    }
-
-    public String getCurrency() {
-        return currency;
-    }
-
-    public void setCurrency(String currency) {
-        this.currency = currency;
-    }
-
-    public Timestamp getCreatedAt() {
-        return createdAt;
-    }
-
-    public void setCreatedAt(Timestamp createdAt) {
-        this.createdAt = createdAt;
-    }
+    public Timestamp getCreatedAt() { return createdAt; }
+    public void setCreatedAt(Timestamp createdAt) { this.createdAt = createdAt; }
 }

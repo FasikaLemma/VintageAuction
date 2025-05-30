@@ -1,7 +1,5 @@
 package com.auction.labProject.dto;
 
-import com.auction.labProject.entity.enums.PaymentStatus;
-
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
@@ -20,7 +18,7 @@ public class WonAuctionDTO {
     // Constructor receives enum, converts to String internally
     public WonAuctionDTO(Integer auctionId, String title, String description, String image,
                          BigDecimal startingPrice, LocalDateTime endTime, String categoryName,
-                         PaymentStatus paymentStatus, BigDecimal winningBid) {
+                         String paymentStatus, BigDecimal winningBid) {
         this.auctionId = auctionId;
         this.title = title;
         this.description = description;
@@ -28,7 +26,7 @@ public class WonAuctionDTO {
         this.startingPrice = startingPrice;
         this.endTime = endTime;
         this.categoryName = categoryName;
-        this.paymentStatus = paymentStatus != null ? paymentStatus.name() : null;
+        this.paymentStatus = paymentStatus;
         this.winningBid = winningBid;
     }
 

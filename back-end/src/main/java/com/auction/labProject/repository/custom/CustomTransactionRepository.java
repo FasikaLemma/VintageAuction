@@ -1,4 +1,7 @@
-package com.auction.labProject.repository;
+package com.auction.labProject.repository.custom;
 
-public class CustomTransactionRepository {
+import com.auction.labProject.dto.ReceiptResponse;
+
+public interface CustomTransactionRepository {
+    ReceiptResponse getReceiptDetailsByTxRef(String txRef);
 }

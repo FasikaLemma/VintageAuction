@@ -1,6 +1,7 @@
 package com.auction.labProject.controller;
 
 import com.auction.labProject.dto.ApiResponse;
+import com.auction.labProject.dto.BidDTO;
 import com.auction.labProject.dto.PlaceBidDTO;
 import com.auction.labProject.entity.Bid;
 import com.auction.labProject.service.BidService;
@@ -148,7 +149,7 @@ public class BidController {
         }
 
         try {
-            List<Map<String, Object>> userBids = bidService.getBidsWithAuctionDetailsByUserId(userId);
+            List<BidDTO> userBids = bidService.getBidsWithAuctionDetailsByUserId(userId);
             if (userBids.isEmpty()) {
                 return ResponseEntity.status(HttpStatus.OK)
                         .body(new ApiResponse<>(

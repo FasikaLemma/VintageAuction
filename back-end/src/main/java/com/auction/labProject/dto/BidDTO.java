@@ -11,6 +11,36 @@ public class BidDTO {
     private BigDecimal amount;
     private LocalDateTime bidTime;
     private String paymentStatus;
+    private boolean userWon;
+    private String auctionTitle;
+    private LocalDateTime auctionEndDate;
+
+    public LocalDateTime getAuctionEndDate() {
+        return auctionEndDate;
+    }
+
+    public void setAuctionEndDate(LocalDateTime auctionEndDate) {
+        this.auctionEndDate = auctionEndDate;
+    }
+
+    // getter
+    public String getAuctionTitle() {
+        return auctionTitle;
+    }
+
+    // setter
+    public void setAuctionTitle(String auctionTitle) {
+        this.auctionTitle = auctionTitle;
+    }
+
+    public boolean isUserWon() {
+        return userWon;
+    }
+
+    public void setUserWon(boolean userWon) {
+        this.userWon = userWon;
+    }
+
 
     public Integer getId() { return id; }
     public void setId(Integer id) { this.id = id; }

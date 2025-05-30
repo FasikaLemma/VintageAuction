@@ -29,6 +29,8 @@ public interface UserRepository extends JpaRepository<User, Integer> {
     @Query("UPDATE User u SET u.refreshToken = NULL, u.refreshTokenExpiry = NULL WHERE u.id = :userId")
     void clearRefreshToken(Integer userId);
 
+    Optional<User> findById(Integer userId);
+
     // Additional useful queries
     boolean existsByEmail(String email);
     boolean existsByUsername(String username);

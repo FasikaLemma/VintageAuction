@@ -5,6 +5,7 @@ import com.auction.labProject.entity.Auction;
 import com.auction.labProject.entity.Category;
 import com.auction.labProject.repository.AuctionRepository;
 import com.auction.labProject.repository.CategoryRepository;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -100,7 +101,11 @@ public class AuctionService {
         }
 
         if (dto.getEndTime() != null) {
-            existing.setEndTime(dto.getEndTime());
+            // Reset processed to false only if the end time was changed
+            if (!dto.getEndTime().isEqual(existing.getEndTime())) {
+                existing.setEndTime(dto.getEndTime());
+                existing.setProcessed(false);
+            }
         }
 
         if (dto.getCategoryId() != null) {
@@ -191,6 +196,7 @@ public class AuctionService {
         return auction;
     }
 
+    @Cacheable(value = "auctionDetails", key = "#auctionId")
     public Map<String, Object> getAuctionEndTimeAndTimeLeft(Integer auctionId) {
         List<Object[]> results = auctionRepository.findAuctionTimeAndHighestBid(auctionId);
 

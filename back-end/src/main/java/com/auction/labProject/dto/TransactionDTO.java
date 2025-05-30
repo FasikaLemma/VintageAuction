@@ -2,11 +2,12 @@ package com.auction.labProject.dto;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 public class TransactionDTO {
     private Long id;
-    private Long userId;
-    private Long auctionId;
+    private Integer userId;
+    private Integer auctionId;
     private String firstName;
     private String lastName;
     private String txRef;
@@ -14,15 +15,26 @@ public class TransactionDTO {
     private String email;
     private String currency;
     private LocalDateTime createdAt;
+    // TransactionDTO.java
+    private List<Integer> auctionIds;  // instead of a single auctionId
+
+    // Getter and Setter
+    public List<Integer> getAuctionIds() {
+        return auctionIds;
+    }
+
+    public void setAuctionIds(List<Integer> auctionIds) {
+        this.auctionIds = auctionIds;
+    }
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
-    public Long getUserId() { return userId; }
-    public void setUserId(Long userId) { this.userId = userId; }
+    public Integer getUserId() { return userId; }
+    public void setUserId(Integer userId) { this.userId = userId; }
 
-    public Long getAuctionId() { return auctionId; }
-    public void setAuctionId(Long auctionId) { this.auctionId = auctionId; }
+    public Integer getAuctionId() { return auctionId; }
+    public void setAuctionId(Integer auctionId) { this.auctionId = auctionId; }
 
     public String getFirstName() { return firstName; }
     public void setFirstName(String firstName) { this.firstName = firstName; }

@@ -40,17 +40,19 @@ public class SecurityConfig {
 
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
+                        // Public endpoints
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/users").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/auctions").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/categories").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/auctions/category/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/images/**").permitAll()
-
                         .requestMatchers(HttpMethod.POST, "/api/users/register").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/request-reset").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/password-resets").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/categories").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/faqs").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/auctions").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/auctions/category/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/images/**").permitAll()
 
+                        // Swagger and documentation
                         .requestMatchers(
                                 "/swagger-ui/**",
                                 "/swagger-ui.html",
@@ -58,8 +60,19 @@ public class SecurityConfig {
                                 "/swagger-resources/**",
                                 "/webjars/**"
                         ).permitAll()
+
+                         .requestMatchers(HttpMethod.PATCH, "/api/auctions/*").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/auctions/*").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PATCH, "/api/auctions/*/image").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/categories").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/categories").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/faqs").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/faqs").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/auctions/all").hasRole("ADMIN")
+
                         .anyRequest().authenticated()
                 )
+
                 .exceptionHandling(ex -> ex
                         .accessDeniedHandler((request, response, accessDeniedException) -> {
                             response.setStatus(HttpStatus.FORBIDDEN.value());

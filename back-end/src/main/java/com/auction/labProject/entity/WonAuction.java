@@ -3,9 +3,13 @@ package com.auction.labProject.entity;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import org.hibernate.annotations.Immutable;
+
 
 @Entity
-@Table(name = "won_auctions")  // This should be your DB view name
+@Immutable
+@Access(AccessType.FIELD)
+@Table(name = "won_auctions")
 public class WonAuction {
 
     @Id
@@ -13,9 +17,7 @@ public class WonAuction {
     private Integer auctionId;
 
     private String title;
-
     private String description;
-
     private String image;
 
     @Column(name = "starting_price")
@@ -38,6 +40,7 @@ public class WonAuction {
 
     // Default constructor
     public WonAuction() {}
+    // Default constructor
 
     // Getters and Setters
 
