@@ -2,7 +2,6 @@ import React from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import Spinner from './components/Spinner'; // adjust path if needed
 import { AuthContext, AuthProvider } from "./context/AuthContext";
-import { BidProvider } from "./context/BidContext";
 import AboutUs from "./pages/AboutUs";
 import AdminAccount from "./pages/AdminAccount";
 import AdminDashboard from './pages/AdminDashboard';
@@ -43,7 +42,6 @@ const token = localStorage.getItem("accessToken");
 function App() {
   return (
     <AuthProvider>
-      <BidProvider>
         <Routes>
           {/* Public Routes */}
           <Route path="/" element={<Dashboard />} />
@@ -76,7 +74,6 @@ function App() {
           <Route path="/manage-categories" element={<PrivateRoute element={<ManageCategories />} />} />
 
         </Routes>
-      </BidProvider>
     </AuthProvider>
   );
 }

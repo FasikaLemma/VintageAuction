@@ -1,5 +1,7 @@
+import { Client } from "@stomp/stompjs";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import SockJS from 'sockjs-client/dist/sockjs';
 import Footer from "../components/Footer";
 import Header from "../components/Header";
 
@@ -100,6 +102,37 @@ const fetchAuctionTime = async (auctionId) => {
     return `${formatUnit(hours)}h:${formatUnit(minutes)}m:${formatUnit(seconds)}s`;
   }
 };
+
+useEffect(() => {
+  if (!token) return; // don't connect without token
+
+  // Append token as query param
+  const socket = new SockJS(`http://localhost:8081/ws-auction?token=${token}`);
+
+  const stompClient = new Client({
+    webSocketFactory: () => socket,
+    reconnectDelay: 5000,
+    onConnect: () => {
+      console.log("Connected to WebSocket");
+
+      stompClient.subscribe(`/topic/auction/${item.id}`, (message) => {
+  const updatedBid = JSON.parse(message.body);
+  console.log("Received live bid update:", updatedBid);
+
+  setHighestBid(prev => Math.max(prev ?? 0, Number(updatedBid.amount)));
+});
+
+    },
+  });
+
+  stompClient.activate();
+
+  return () => {
+    stompClient.deactivate();
+    console.log("Disconnected from WebSocket");
+  };
+}, [item.id, highestBid, token]);
+
 
 
     const handleBidSubmit = async () => {
