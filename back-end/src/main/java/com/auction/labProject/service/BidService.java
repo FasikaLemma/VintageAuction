@@ -7,6 +7,7 @@ import com.auction.labProject.entity.enums.PaymentStatus;
 import com.auction.labProject.repository.AuctionRepository;
 import com.auction.labProject.repository.BidRepository;
 import com.auction.labProject.repository.UserRepository;
+import com.auction.labProject.websocket.AuctionWebSocketController;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
@@ -27,10 +28,16 @@ public class BidService {
     private final UserRepository userRepository;
     private final AuctionRepository auctionRepository;
 
-    public BidService(BidRepository bidRepository, UserRepository userRepository, AuctionRepository auctionRepository) {
+    private final AuctionWebSocketController auctionWebSocketController;
+
+    public BidService(BidRepository bidRepository,
+                      UserRepository userRepository,
+                      AuctionRepository auctionRepository,
+                      AuctionWebSocketController auctionWebSocketController) {
         this.bidRepository = bidRepository;
         this.userRepository = userRepository;
         this.auctionRepository = auctionRepository;
+        this.auctionWebSocketController = auctionWebSocketController;
     }
 
     public List<Bid> getAllBids() {
@@ -86,8 +93,12 @@ public class BidService {
         if (auction.getEndTime() != null && auction.getEndTime().isBefore(LocalDateTime.now())) {
             throw new IllegalStateException("Cannot place bid. Auction has already ended.");
         }
-
         bidRepository.save(newBid);
+
+        BigDecimal highestBid = getHighestBidForAuction(auctionId);
+
+        auctionWebSocketController.sendHighestBidUpdate(auctionId, highestBid);
+
 
         return "Bid placed successfully";
     }
@@ -119,6 +130,8 @@ public class BidService {
 
         return dto;
     }
+
+    @Cacheable(value = "userBidSummaryCache", key = "#userId")
     public List<BidDTO> getBidsWithAuctionDetailsByUserId(Integer userId) {
         List<Bid> userBids = bidRepository.findByUserIdOrderByBidTimeDesc(userId);
 

@@ -12,18 +12,19 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.cors.CorsConfigurationSource;
 
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
 
     private final JwtTokenFilter jwtTokenFilter;
+    private final CorsConfigurationSource corsConfigurationSource;  // add this
 
-    public SecurityConfig(JwtTokenFilter jwtTokenFilter) {
+    public SecurityConfig(JwtTokenFilter jwtTokenFilter, CorsConfigurationSource corsConfigurationSource) {
         this.jwtTokenFilter = jwtTokenFilter;
+        this.corsConfigurationSource = corsConfigurationSource;  // inject here
     }
-
-
     @Bean
     public AuthenticationManager authenticationManager(AuthenticationConfiguration authConfig) throws Exception {
         return authConfig.getAuthenticationManager();
@@ -37,6 +38,9 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
+
+
+                .cors(cors -> cors.configurationSource(corsConfigurationSource)) // add this
 
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
@@ -61,7 +65,10 @@ public class SecurityConfig {
                                 "/webjars/**"
                         ).permitAll()
 
-                         .requestMatchers(HttpMethod.PATCH, "/api/auctions/*").hasRole("ADMIN")
+                        .requestMatchers("/ws-auction/**").permitAll() // allow WebSocket handshake
+                        .requestMatchers("/topic/**").permitAll()
+
+                        .requestMatchers(HttpMethod.PATCH, "/api/auctions/*").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/auctions/*").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/api/auctions/*/image").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/categories").hasRole("ADMIN")
