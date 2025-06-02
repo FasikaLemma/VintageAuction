@@ -1,5 +1,7 @@
+import { Client } from "@stomp/stompjs";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import SockJS from 'sockjs-client/dist/sockjs';
 import Footer from "../components/Footer";
 import Header from "../components/Header";
 
@@ -101,6 +103,37 @@ const fetchAuctionTime = async (auctionId) => {
   }
 };
 
+useEffect(() => {
+  if (!token) return; // don't connect without token
+
+  // Append token as query param
+  const socket = new SockJS(`http://localhost:8081/ws-auction?token=${token}`);
+
+  const stompClient = new Client({
+    webSocketFactory: () => socket,
+    reconnectDelay: 5000,
+    onConnect: () => {
+      console.log("Connected to WebSocket");
+
+      stompClient.subscribe(`/topic/auction/${item.id}`, (message) => {
+  const updatedBid = JSON.parse(message.body);
+  console.log("Received live bid update:", updatedBid);
+
+  setHighestBid(prev => Math.max(prev ?? 0, Number(updatedBid.amount)));
+});
+
+    },
+  });
+
+  stompClient.activate();
+
+  return () => {
+    stompClient.deactivate();
+    console.log("Disconnected from WebSocket");
+  };
+}, [item.id, highestBid, token]);
+
+
 
     const handleBidSubmit = async () => {
     const bidValue = Number(bidAmount);
@@ -143,7 +176,7 @@ const fetchAuctionTime = async (auctionId) => {
             <div className="container mx-auto px-6 py-12">
                 <h1 className="text-3xl font-bold text-center text-[#3b3024] mb-6">Place Your Bid</h1>
                 <div className="max-w-lg mx-auto bg-white p-8 rounded-lg shadow-lg">
-                    <img src={`${item.image}`} alt={item.title} className="w-full h-64 object-cover mb-4 rounded" />
+                    <img src={`http://localhost:8081${item.image}`} alt={item.title} className="w-full h-64 object-cover mb-4 rounded" />
                     <h2 className="text-2xl font-semibold text-[#8c6e4f]">{item.title}</h2>
                     <p className="text-gray-700">{item.description}</p>
 

@@ -2,7 +2,6 @@ import React from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import Spinner from './components/Spinner'; // adjust path if needed
 import { AuthContext, AuthProvider } from "./context/AuthContext";
-import { BidProvider } from "./context/BidContext";
 import AboutUs from "./pages/AboutUs";
 import AdminAccount from "./pages/AdminAccount";
 import AdminDashboard from './pages/AdminDashboard';
@@ -18,6 +17,7 @@ import { Login } from "./pages/Login";
 import ManageCategories from "./pages/ManageCategories";
 import MyBids from "./pages/MyBids";
 import OrderConfirmation from "./pages/OrderConfirmation";
+import PaymentVerification from "./pages/PaymentVerification";
 import PlaceBid from "./pages/PlaceBid";
 import Privacy from "./pages/Privacy";
 import Profile from "./pages/Profile";
@@ -27,7 +27,6 @@ import ResetPassword from "./pages/ResetPassword";
 import SellItem from "./pages/SellItem";
 import Terms from "./pages/Terms";
 import UpdateAuction from "./pages/UpdateAuction";
-import PaymentVerification from "./pages/paymentVerification";
 
 const PrivateRoute = ({ element }) => {
   const { loading } = React.useContext(AuthContext);
@@ -43,7 +42,6 @@ const token = localStorage.getItem("accessToken");
 function App() {
   return (
     <AuthProvider>
-      <BidProvider>
         <Routes>
           {/* Public Routes */}
           <Route path="/" element={<Dashboard />} />
@@ -76,7 +74,6 @@ function App() {
           <Route path="/manage-categories" element={<PrivateRoute element={<ManageCategories />} />} />
 
         </Routes>
-      </BidProvider>
     </AuthProvider>
   );
 }

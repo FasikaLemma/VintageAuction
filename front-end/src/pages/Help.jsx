@@ -9,42 +9,38 @@ export const Help = () => {
     const [openIndex, setOpenIndex] = useState(null);
     const [isAdmin, setIsAdmin] = useState(false);
 
-    const  accessToken  = localStorage.getItem("accessToken");
-
     useEffect(() => {
         const storedUser = localStorage.getItem("user");
         if (storedUser) {
             const parsedUser = JSON.parse(storedUser);
-            setIsAdmin(parsedUser.role === "admin");
+            setIsAdmin(parsedUser.role === "ADMIN");
         }
     }, []);
 
-    useEffect(() => {
-        const fetchFaqs = async () => {
-            try {
-                const response = await fetch("http://localhost:8081/api/faqs", {
-                    method: "GET",
-                    headers: {
-                        "Content-Type": "application/json",
-                        Authorization: `Bearer ${accessToken}`,
-                    },
-                });
+   useEffect(() => {
+    const fetchFaqs = async () => {
+        try {
+            const response = await fetch("http://localhost:8081/api/faqs", {
+                method: "GET",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+            });
 
-                if (!response.ok) {
-                    throw new Error("Failed to fetch FAQs");
-                }
-
-                const data = await response.json();
-                setFaqs(data);
-            } catch (error) {
-                console.error("Error fetching FAQs:", error.message);
+            if (!response.ok) {
+                throw new Error("Failed to fetch FAQs");
             }
-        };
 
-        if (accessToken) {
-            fetchFaqs();
+            const data = await response.json();
+            setFaqs(data);
+        } catch (error) {
+            console.error("Error fetching FAQs:", error.message);
         }
-    }, [accessToken]);
+    };
+
+    fetchFaqs();
+}, []);
+
 
     const toggleFAQ = (index) => {
         setOpenIndex(openIndex === index ? null : index);

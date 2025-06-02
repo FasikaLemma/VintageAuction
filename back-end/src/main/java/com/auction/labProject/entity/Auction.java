@@ -31,7 +31,8 @@ public class Auction {
 
     @OneToMany(mappedBy = "auction", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     private List<Bid> bids;
-
+    @Column(name = "processed", nullable = false)
+    private boolean processed = false;
     // Constructors
     public Auction() {}
 
@@ -98,4 +99,13 @@ public class Auction {
     public void setBids(List<Bid> bids) {
         this.bids = bids;
     }
+
+    // Getter and setter
+    public boolean isProcessed() {
+        return processed;
+    }
+    public void setProcessed(boolean processed) {
+        this.processed = processed;
+    }
+
 }

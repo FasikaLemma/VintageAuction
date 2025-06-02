@@ -18,7 +18,7 @@ public class Faq {
 
     private Timestamp createdAt;
 
-    // Getters and Setters
+
     public Integer getId() {
         return id;
     }

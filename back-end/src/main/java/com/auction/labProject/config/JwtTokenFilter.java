@@ -109,7 +109,10 @@ public class JwtTokenFilter extends OncePerRequestFilter {
         if (path.startsWith("/api/auctions/category/") && method.equalsIgnoreCase("GET")) return true;
         if ("/api/auctions".equals(path) && method.equalsIgnoreCase("GET")) return true;
         if ("/api/password-resets".equals(path) && method.equalsIgnoreCase("GET")) return true;
+        if ("/api/faqs".equals(path) && method.equalsIgnoreCase("GET")) return true;
+
         if ("/api/auth/request-reset".equals(path) && method.equalsIgnoreCase("GET")) return true;
+
         if (path.startsWith("/images/")) return true;
         return false;
     }

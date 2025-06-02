@@ -12,18 +12,19 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.cors.CorsConfigurationSource;
 
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
 
     private final JwtTokenFilter jwtTokenFilter;
+    private final CorsConfigurationSource corsConfigurationSource;  // add this
 
-    public SecurityConfig(JwtTokenFilter jwtTokenFilter) {
+    public SecurityConfig(JwtTokenFilter jwtTokenFilter, CorsConfigurationSource corsConfigurationSource) {
         this.jwtTokenFilter = jwtTokenFilter;
+        this.corsConfigurationSource = corsConfigurationSource;  // inject here
     }
-
-
     @Bean
     public AuthenticationManager authenticationManager(AuthenticationConfiguration authConfig) throws Exception {
         return authConfig.getAuthenticationManager();
@@ -38,19 +39,24 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
 
+
+                .cors(cors -> cors.configurationSource(corsConfigurationSource)) // add this
+
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
+                        // Public endpoints
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/users").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/auctions").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/categories").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/auctions/category/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/images/**").permitAll()
-
                         .requestMatchers(HttpMethod.POST, "/api/users/register").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/request-reset").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/password-resets").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/categories").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/faqs").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/auctions").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/auctions/category/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/images/**").permitAll()
 
+                        // Swagger and documentation
                         .requestMatchers(
                                 "/swagger-ui/**",
                                 "/swagger-ui.html",
@@ -58,8 +64,22 @@ public class SecurityConfig {
                                 "/swagger-resources/**",
                                 "/webjars/**"
                         ).permitAll()
+
+                        .requestMatchers("/ws-auction/**").permitAll() // allow WebSocket handshake
+                        .requestMatchers("/topic/**").permitAll()
+
+                        .requestMatchers(HttpMethod.PATCH, "/api/auctions/*").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/auctions/*").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PATCH, "/api/auctions/*/image").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/categories").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/categories").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/faqs").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/faqs").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/auctions/all").hasRole("ADMIN")
+
                         .anyRequest().authenticated()
                 )
+
                 .exceptionHandling(ex -> ex
                         .accessDeniedHandler((request, response, accessDeniedException) -> {
                             response.setStatus(HttpStatus.FORBIDDEN.value());

@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import AdminHeader from "../components/AdminHeader";
 import Footer from "../components/Footer";
-import auctions from "../data/auctions";
 const SellItem = () => {
     const navigate = useNavigate();
     const [auctionsState, setAuctions] = useState(auctions);

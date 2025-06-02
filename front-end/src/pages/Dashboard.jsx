@@ -15,6 +15,14 @@ const Dashboard = () => {
     const [setError] = useState(null);
     const [authError, setAuthError] = useState(false);
     const accessToken=localStorage.getItem("accessToken");
+    const [searchTerm, setSearchTerm] = useState("");
+    const [maxPrice, setMaxPrice] = useState("");
+
+    const filteredAuctions = auctions.filter((item) => {
+    const matchesSearch = item.title.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesPrice = maxPrice === "" || parseFloat(item.startingPrice) <= parseFloat(maxPrice);
+    return matchesSearch && matchesPrice;
+});
 
     const navigate = useNavigate();
 
@@ -40,35 +48,46 @@ const Dashboard = () => {
   .filter(auction => selectedBids.includes(auction.auctionId))
   .reduce((sum, auction) => sum + parseFloat(auction.winningBid), 0);
     
-    // const handleBulkPayment = async () => {
-    //     if (selectedBids.length === 0) return;
-    
-    //     console.log("Sending bids:", selectedBids);
-    
-    //     try {
-    //         const response = await fetch("http://localhost/vintage-auction/auction-backend/initializePayment.php", {
-    //             method: "POST",
-    //             credentials: "include",
-    //             headers: {
-    //                 "Content-Type": "application/json"
-    //             },
-    //             body: JSON.stringify({
-    //                 user_id: user.id,
-    //                 bids: selectedBids
-    //             })
-    //         });
-    
-    //         const data = await response.json();
-    //         if (data.status === "success") {
-    //             window.location.href = data.checkout_url;
-    //         } else {
-    //             alert("Payment initialization failed: " + data.message);
-    //         }
-    //     } catch (error) {
-    //         console.error("Error initializing payment:", error);
-    //         alert("Something went wrong. Please try again.");
-    //     }
-    // };
+    const handleBulkPayment = async () => {
+  if (selectedBids.length === 0) return;
+
+  if (!accessToken) {
+    alert("You must be logged in to make a payment.");
+    return;
+  }
+
+  console.log("Sending bids:", selectedBids);
+
+  try {
+    const response = await fetch("http://localhost:8081/api/payment/initialize", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify({
+        userId: user.id,
+        auctionIds: selectedBids,
+        amount: totalAmount.toFixed(2),
+        email: user.email,
+
+
+      }),
+    });
+
+    const data = await response.json();
+
+    if (data.status === "success") {
+      window.location.href = data.checkout_url;
+    } else {
+      alert("Payment initialization failed: " + data.message);
+    }
+  } catch (error) {
+    console.error("Error initializing payment:", error);
+    alert("Something went wrong. Please try again.");
+  }
+};
+
     
     const toggleDetails = (itemId) => {
         setExpandedItem(expandedItem === itemId ? null : itemId);
@@ -124,7 +143,7 @@ const Dashboard = () => {
                     throw new Error(result.message || "Invalid data format received.");
                 }
 const unpaidAuctions = result.data.filter(
-  (auction) => auction.paymentStatus === "Pending" || auction.paymentStatus === null
+  (auction) => auction.paymentStatus === "PENDING" || auction.paymentStatus === null
 );
 
 
@@ -162,7 +181,7 @@ const unpaidAuctions = result.data.filter(
             <h3 className="text-xl font-bold text-white">{auction.title}</h3>
             <p className="text-white">Winning Bid: ${auction.winningBid}</p>
             <p className="text-yellow-400 text-sm">
-              Payment: {auction.paymentStatus ?? "Pending"}
+              Payment: {auction.paymentStatus ?? "PENDING"}
             </p>
           </div>
           <input
@@ -191,12 +210,28 @@ const unpaidAuctions = result.data.filter(
   </div>
 )}
 
-
                 {!loading && auctions.length > 0 && (
                     <section className="py-12 text-center">
                         <h2 className="text-2xl font-semibold text-[#8c6e4f] mb-8">Current Auctions</h2>
+                        <div className="flex flex-col md:flex-row items-center justify-center gap-4 mb-6">
+                                <input
+                                    type="text"
+                                    placeholder="Search..."
+                                    value={searchTerm}
+                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                    className="border border-gray-300 rounded px-4 py-2 w-64"
+                                />
+                                <input
+                                    type="number"
+                                    placeholder="Max Price (ETB)"
+                                    value={maxPrice}
+                                    onChange={(e) => setMaxPrice(e.target.value)}
+                                    className="border border-gray-300 rounded px-4 py-2 w-64"
+                                />
+                            </div>   
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 px-8">
-                        {auctions.map((item, index) => (
+                             
+                        {filteredAuctions.map((item, index) => (
                             <div key={item.id || `auction-${index}`} className="bg-white shadow-lg rounded-lg overflow-hidden border border-gray-200 hover:scale-105 transition-transform duration-300">
                                     <img   src={`http://localhost:8081${item.image}`}
                                     alt={item.title} className="w-full h-48 object-cover" />

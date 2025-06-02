@@ -3,13 +3,13 @@ package com.auction.labProject.dto;
 import java.time.LocalDateTime;
 
 public class FaqDTO {
-    private Long id;
+    private Integer id;
     private String question;
     private String answer;
     private LocalDateTime createdAt;
 
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
+    public Integer getId() { return id; }
+    public void setId(Integer id) { this.id = id; }
 
     public String getQuestion() { return question; }
     public void setQuestion(String question) { this.question = question; }

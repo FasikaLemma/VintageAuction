@@ -16,60 +16,61 @@ export const AuthProvider = ({ children }) => {
   });
 
   // Attach token to requests
-  useEffect(() => {
-    const requestInterceptor = api.interceptors.request.use(
-      (config) => {
-        if (accessToken) {
-          config.headers.Authorization = `Bearer ${accessToken}`;
-        }
-        return config;
-      },
-      (error) => Promise.reject(error)
-    );
-
-    const responseInterceptor = api.interceptors.response.use(
-      (response) => response,
-      async (error) => {
-        const originalRequest = error.config;
-
-        if (error.response?.status === 401 && !originalRequest._retry) {
-          originalRequest._retry = true;
-
-          try {
-            const { data } = await api.post("/auth/refresh-token");
-            setAccessToken(data.accessToken);
-            localStorage.setItem("accessToken", data.accessToken);
-            originalRequest.headers.Authorization = `Bearer ${data.accessToken}`;
-            return api(originalRequest);
-          } catch (refreshError) {
-            await logout();
-            return Promise.reject(refreshError);
-          }
-        }
-
-        if (error.response?.status === 403) {
-          await logout();
-          navigate("/login", {
-            state: { error: "Your session has expired. Please login again." },
-          });
-        }
-
-        return Promise.reject(error);
+useEffect(() => {
+  const requestInterceptor = api.interceptors.request.use(
+    (config) => {
+      const token = localStorage.getItem("accessToken");
+      if (token) {
+        config.headers.Authorization = `Bearer ${token}`;
       }
-    );
+      return config;
+    },
+    (error) => Promise.reject(error)
+  );
 
-    return () => {
-      api.interceptors.request.eject(requestInterceptor);
-      api.interceptors.response.eject(responseInterceptor);
-    };
-  }, [accessToken, navigate]);
+  const responseInterceptor = api.interceptors.response.use(
+    (response) => response,
+    async (error) => {
+      const originalRequest = error.config;
 
-// Login function
+      if (error.response?.status === 401 && !originalRequest._retry) {
+        originalRequest._retry = true;
+
+        try {
+          const { data } = await api.post("/auth/refresh-token");
+          localStorage.setItem("accessToken", data.accessToken);
+          setAccessToken(data.accessToken);
+          originalRequest.headers.Authorization = `Bearer ${data.accessToken}`;
+          return api(originalRequest);
+        } catch (refreshError) {
+          await logout();
+          return Promise.reject(refreshError);
+        }
+      }
+
+      if (error.response?.status === 403) {
+        await logout();
+        navigate("/login", {
+          state: { error: "Your session has expired. Please login again." },
+        });
+      }
+
+      return Promise.reject(error);
+    }
+  );
+
+  return () => {
+    api.interceptors.request.eject(requestInterceptor);
+    api.interceptors.response.eject(responseInterceptor);
+  };
+}, []); // ← empty dependency array
+
+
 const login = async ({ email, password }, setError) => {
   try {
     const { data } = await api.post("/auth/login", { email, password });
+    console.log("Login response:", data);
 
-    // Make sure backend response has success: true
     if (!data.success) {
       setError(data.error || "Login failed");
       return false;
@@ -82,9 +83,9 @@ const login = async ({ email, password }, setError) => {
     localStorage.setItem("accessToken", data.accessToken);
     localStorage.setItem("user", JSON.stringify(userData));
 
-    // Only navigate if login is successful
     navigate(data.role === "ADMIN" ? "/admin" : "/dashboard");
     return true;
+
   } catch (err) {
     const errorMsg = err?.response?.data?.error || "Login failed. Please try again.";
     console.error("Login error:", errorMsg);
@@ -92,6 +93,7 @@ const login = async ({ email, password }, setError) => {
     return false;
   }
 };
+
 
 
   // Logout function

@@ -3,11 +3,16 @@ package com.auction.labProject.service;
 import com.auction.labProject.entity.Auction;
 import com.auction.labProject.entity.Bid;
 import com.auction.labProject.entity.User;
+import com.auction.labProject.entity.enums.PaymentStatus;
 import com.auction.labProject.repository.AuctionRepository;
 import com.auction.labProject.repository.BidRepository;
 import com.auction.labProject.repository.UserRepository;
+import com.auction.labProject.websocket.AuctionWebSocketController;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import jakarta.transaction.Transactional;
+import com.auction.labProject.dto.BidDTO;
 
 import java.math.BigDecimal;
 import java.sql.Timestamp;
@@ -23,10 +28,16 @@ public class BidService {
     private final UserRepository userRepository;
     private final AuctionRepository auctionRepository;
 
-    public BidService(BidRepository bidRepository, UserRepository userRepository, AuctionRepository auctionRepository) {
+    private final AuctionWebSocketController auctionWebSocketController;
+
+    public BidService(BidRepository bidRepository,
+                      UserRepository userRepository,
+                      AuctionRepository auctionRepository,
+                      AuctionWebSocketController auctionWebSocketController) {
         this.bidRepository = bidRepository;
         this.userRepository = userRepository;
         this.auctionRepository = auctionRepository;
+        this.auctionWebSocketController = auctionWebSocketController;
     }
 
     public List<Bid> getAllBids() {
@@ -79,7 +90,15 @@ public class BidService {
         newBid.setAmount(BigDecimal.valueOf(amount));
         newBid.setBidTime(Timestamp.valueOf(LocalDateTime.now()));
 
+        if (auction.getEndTime() != null && auction.getEndTime().isBefore(LocalDateTime.now())) {
+            throw new IllegalStateException("Cannot place bid. Auction has already ended.");
+        }
         bidRepository.save(newBid);
+
+        BigDecimal highestBid = getHighestBidForAuction(auctionId);
+
+        auctionWebSocketController.sendHighestBidUpdate(auctionId, highestBid);
+
 
         return "Bid placed successfully";
     }
@@ -87,20 +106,51 @@ public class BidService {
     public BigDecimal getHighestBidForAuction(Integer auctionId) {
         return bidRepository.findHighestBidByAuctionId(auctionId);
     }
-    public List<Map<String, Object>> getBidsWithAuctionDetailsByUserId(Integer userId) {
-        List<Bid> bids = bidRepository.findByUserIdOrderByBidTimeDesc(userId);
 
-        return bids.stream().map(bid -> {
-            Map<String, Object> bidMap = new HashMap<>();
-            bidMap.put("id", bid.getId());
-            bidMap.put("title", bid.getAuction().getTitle());
-            bidMap.put("description", bid.getAuction().getDescription());
-            bidMap.put("amount", bid.getAmount().doubleValue());
-            bidMap.put("bid_time", bid.getBidTime());
-            bidMap.put("payment_status", bid.getPaymentStatus());
-            return bidMap;
-        }).toList();
+    public BidDTO convertToDTO(Bid bid) {
+        BidDTO dto = new BidDTO();
+
+        dto.setId(bid.getId());
+        dto.setAmount(bid.getAmount());
+        dto.setBidTime(bid.getBidTime().toLocalDateTime());
+        dto.setAuctionId(bid.getAuction().getId());
+        dto.setAuctionTitle(bid.getAuction().getTitle());
+        dto.setUserId(bid.getUser().getId());
+        dto.setTransactionId(bid.getTransaction() != null ? bid.getTransaction().getId() : null);
+        dto.setPaymentStatus(bid.getPaymentStatus() != null ? bid.getPaymentStatus().name() : null);
+        dto.setAuctionEndDate(bid.getAuction().getEndTime());
+
+        Auction auction = bid.getAuction();
+        boolean auctionEnded = auction.getEndTime() != null && auction.getEndTime().isBefore(LocalDateTime.now());
+
+        Bid highestBid = bidRepository.findTopByAuctionIdOrderByAmountDesc(auction.getId());
+
+        boolean userWon = auctionEnded && highestBid != null && highestBid.getUser().getId().equals(bid.getUser().getId());
+        dto.setUserWon(userWon);
+
+        return dto;
     }
 
+    @Cacheable(value = "userBidSummaryCache", key = "#userId")
+    public List<BidDTO> getBidsWithAuctionDetailsByUserId(Integer userId) {
+        List<Bid> userBids = bidRepository.findByUserIdOrderByBidTimeDesc(userId);
+
+        // Map to keep the highest bid per auction
+        Map<Integer, Bid> highestBidsMap = new HashMap<>();
+
+        for (Bid bid : userBids) {
+            Integer auctionId = bid.getAuction().getId();
+            if (!highestBidsMap.containsKey(auctionId) ||
+                    bid.getAmount().compareTo(highestBidsMap.get(auctionId).getAmount()) > 0) {
+                highestBidsMap.put(auctionId, bid);
+            }
+        }
+
+        return highestBidsMap.values()
+                .stream()
+                .map(this::convertToDTO)
+                .sorted((a, b) -> b.getBidTime().compareTo(a.getBidTime())) // sort by bid time desc
+                .toList();
+    }
 
 }
