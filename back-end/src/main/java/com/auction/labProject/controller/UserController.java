@@ -11,11 +11,13 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.http.HttpHeaders;
 
+import com.auction.labProject.dto.UpdateProfileRequest;
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.List;
@@ -168,7 +170,7 @@ public class UserController {
     }
 
     @PatchMapping(value = "/profile")
-    @Operation(summary = "Update user profile", description = "Update profile info including profile picture using JWT token")
+    @Operation(summary = "Update user profile", description = "Update profile info using JWT token")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Profile updated successfully"),
             @ApiResponse(responseCode = "400", description = "Invalid input"),
@@ -178,53 +180,49 @@ public class UserController {
     })
     public ResponseEntity<?> updateProfile(
             @RequestHeader(HttpHeaders.AUTHORIZATION) String authHeader,
-            @RequestParam(value = "username", required = false) String username,
-            @RequestParam(value = "first_name", required = false) String firstName,
-            @RequestParam(value = "last_name", required = false) String lastName,
-            @RequestParam(value = "phone", required = false) String phone,
-            @RequestParam(value = "address", required = false) String address,
-            @RequestPart(value = "profile_picture", required = false) String profilePicture) throws IOException {
+            @RequestBody UpdateProfileRequest updateRequest) throws IOException {
 
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-            return new ResponseEntity<>(
-                    new com.auction.labProject.dto.ApiResponse("error", "Missing or invalid Authorization header", null),
-                    HttpStatus.UNAUTHORIZED
-            );
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(new com.auction.labProject.dto.ApiResponse("error", "Missing or invalid Authorization header", null));
         }
 
         String token = authHeader.substring(7);
         if (!jwtTokenUtil.validateToken(token)) {
-            return new ResponseEntity<>(
-                    new com.auction.labProject.dto.ApiResponse("error", "Invalid or expired token", null),
-                    HttpStatus.UNAUTHORIZED
-            );
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(new com.auction.labProject.dto.ApiResponse("error", "Invalid or expired token", null));
         }
 
         Integer userId = jwtTokenUtil.extractUserId(token);
         if (userId == null) {
-            return new ResponseEntity<>(
-                    new com.auction.labProject.dto.ApiResponse("error", "User ID not found in token", null),
-                    HttpStatus.UNAUTHORIZED
-            );
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(new com.auction.labProject.dto.ApiResponse("error", "User ID not found in token", null));
         }
 
         Optional<User> userOpt = userService.getUserById(userId);
         if (userOpt.isEmpty()) {
-            return new ResponseEntity<>(
-                    new com.auction.labProject.dto.ApiResponse("error", "User not found", null),
-                    HttpStatus.NOT_FOUND
-            );
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(new com.auction.labProject.dto.ApiResponse("error", "User not found", null));
         }
 
-        User updatedUser = userService.updateProfile(userOpt.get(), username, firstName, lastName, phone, address, profilePicture);
-
+        User updatedUser = userService.updateProfile(
+                userOpt.get(),
+                updateRequest.getUsername(),
+                updateRequest.getFirstName(),
+                updateRequest.getLastName(),
+                updateRequest.getEmail(),
+                updateRequest.getPhone(),
+                updateRequest.getAddress(),
+                null
+        );
 
         return ResponseEntity.ok(Map.of(
                 "status", "success",
-                "message", "Profile updated successfully"
-
+                "message", "Profile updated successfully",
+                "user", updatedUser
         ));
     }
+
 
 
     @GetMapping("/profile")
@@ -260,8 +258,8 @@ public class UserController {
 
             Map<String, Object> userData = new HashMap<>();
             userData.put("username", user.getUsername());
-            userData.put("first_name", user.getFirstName());
-            userData.put("last_name", user.getLastName());
+            userData.put("firstName", user.getFirstName());
+            userData.put("lastName", user.getLastName());
             userData.put("email", user.getEmail());
             userData.put("phone", user.getPhone());
             userData.put("address", user.getAddress());

@@ -21,10 +21,14 @@ import java.util.UUID;
 public class UserService {
     private final UserRepository userRepository;
     private final BCryptPasswordEncoder passwordEncoder;
+    private final NotificationService notificationService; // Add this
 
-    public UserService(UserRepository userRepository, BCryptPasswordEncoder passwordEncoder) {
+    public UserService(UserRepository userRepository,
+                       BCryptPasswordEncoder passwordEncoder,
+                       NotificationService notificationService) { // Add here
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.notificationService = notificationService; // assign
     }
 
     public List<User> getAllUsers() {
@@ -93,14 +97,14 @@ public class UserService {
         return userRepository.save(user);
     }
 
-    public User updateProfile(User user, String username, String firstName, String lastName, String phone, String address, String profilePicture) throws IOException {
+    public User updateProfile(User user, String username, String firstName, String lastName, String email, String phone, String address, String profilePicture) throws IOException {
         if (username != null && !username.isBlank()) user.setUsername(username);
         if (firstName != null && !firstName.isBlank()) user.setFirstName(firstName);
         if (lastName != null && !lastName.isBlank()) user.setLastName(lastName);
+        if (email != null && !email.isBlank()) user.setEmail(email);
         if (phone != null && !phone.isBlank()) user.setPhone(phone);
         if (address != null && !address.isBlank()) user.setAddress(address);
         if (profilePicture != null && !profilePicture.isBlank()) user.setProfilePicture(profilePicture);
-
 
         return userRepository.save(user);
     }
@@ -146,9 +150,14 @@ public class UserService {
 
         User user = optionalUser.get();
 
-        // Check if current password matches
+        // Check if current password is correct
         if (!passwordEncoder.matches(currentPassword, user.getPasswordHash())) {
             return false; // Incorrect current password
+        }
+
+        // Check if the new password is the same as the current one
+        if (passwordEncoder.matches(newPassword, user.getPasswordHash())) {
+            throw new IllegalArgumentException("New password cannot be the same as the current password");
         }
 
         // Encode and update new password
@@ -156,8 +165,14 @@ public class UserService {
         user.setPasswordHash(encodedNewPassword);
         userRepository.save(user);
 
+        // Send notification
+        String title = "Password Changed";
+        String message = "Your account password has been changed successfully.";
+        notificationService.createNotification(user.getId(), title, message, null);
+
         return true;
     }
+
 
     public User updateProfilePicture(Integer userId, MultipartFile profilePicture) throws IOException {
         User user = userRepository.findById(userId)

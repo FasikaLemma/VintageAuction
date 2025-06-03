@@ -3,8 +3,13 @@ package com.auction.labProject.service;
 import com.auction.labProject.dto.AuctionDTO;
 import com.auction.labProject.entity.Auction;
 import com.auction.labProject.entity.Category;
+import com.auction.labProject.entity.WonAuction;
+import com.auction.labProject.entity.enums.Role;
 import com.auction.labProject.repository.AuctionRepository;
 import com.auction.labProject.repository.CategoryRepository;
+import com.auction.labProject.repository.UserRepository;
+import com.auction.labProject.repository.WonAuctionRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -24,6 +29,19 @@ public class AuctionService {
 
     private final AuctionRepository auctionRepository;
     private final CategoryRepository categoryRepository;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private NotificationService notificationService;
+
+    @Autowired
+    private EmailService emailService;
+
+    @Autowired
+    private WonAuctionRepository wonAuctionRepository;
+
 
     public AuctionService(AuctionRepository auctionRepository, CategoryRepository categoryRepository) {
         this.auctionRepository = auctionRepository;
@@ -60,8 +78,30 @@ public class AuctionService {
         Auction auction = convertToEntity(dto);
         auction.setCreatedAt(LocalDateTime.now());
         Auction saved = auctionRepository.save(auction);
-        return convertToDTO(saved);
+        AuctionDTO savedDTO = convertToDTO(saved);
+
+        String title = "New Auction Available";
+
+        String adminMessage = "Auction \"" + saved.getTitle() + "\" has been successfully added.";
+
+        String buyerInAppMessage = "A new auction \"" + saved.getTitle() + "\" is available. Don't miss it!";
+        String buyerEmailSubject = "New Auction: " + saved.getTitle();
+        String buyerEmailBody = "Hello,\n\nA new auction titled \"" + saved.getTitle() + "\" has been posted. "
+                + "Check it out and place your bid before it ends!\n\n"
+                + "Visit the auction platform to learn more.\n http://localhost:5173/";
+
+        notifyAdminsInAppOnly(title, adminMessage);  // In-app only for admins
+
+        notifyBuyersWithEmail(
+                title,                  // In-app notification title
+                buyerInAppMessage,      // In-app notification message
+                buyerEmailSubject,      // Email subject
+                buyerEmailBody          // Email body
+        );
+
+        return savedDTO;
     }
+
     public AuctionDTO saveAuctionWithImage(AuctionDTO dto, MultipartFile imageFile) throws IOException {
         if (imageFile != null && !imageFile.isEmpty()) {
             String uploadDir = System.getProperty("user.dir") + File.separator + "images" + File.separator;
@@ -120,11 +160,28 @@ public class AuctionService {
 
 
     public void deleteAuction(Integer id) {
-        if (!auctionRepository.existsById(id)) {
-            throw new NoSuchElementException("Auction with ID " + id + " not found.");
+        Auction auction = auctionRepository.findById(id)
+                .orElseThrow(() -> new NoSuchElementException("Auction with ID " + id + " not found."));
+
+        // Check if the auction has been won and payment is not PAID
+        Optional<WonAuction> wonAuctionOpt = wonAuctionRepository.findByAuctionId(id);
+        if (wonAuctionOpt.isPresent()) {
+            WonAuction wonAuction = wonAuctionOpt.get();
+            if (!"PAID".equalsIgnoreCase(wonAuction.getPaymentStatus())) {
+                throw new IllegalStateException("Cannot delete auction. Payment for the won auction is not completed.");
+            }
         }
+
         auctionRepository.deleteById(id);
+
+        String title = "Auction Deleted";
+        String message = "Auction \"" + auction.getTitle() + "\" has been deleted.";
+
+        notifyAdminsInAppOnly(title, message); // in-app only
     }
+
+
+
 
     public List<AuctionDTO> getAllAuctionsForAdmin() {
         return auctionRepository.findAll()
@@ -219,4 +276,34 @@ public class AuctionService {
         return data;
     }
 
+    private void notifyAdmins(String title, String message) {
+        userRepository.findByRole(com.auction.labProject.entity.enums.Role.ADMIN)
+                .forEach(admin -> notificationService.createNotification(admin.getId(), title, message, null));
+    }
+
+    private void notifyBuyers(String title, String message) {
+        userRepository.findByRole(com.auction.labProject.entity.enums.Role.BUYER)
+                .forEach(buyer -> notificationService.createNotification(buyer.getId(), title, message, null));
+    }
+
+    // Optional: rename to make intent clearer
+    private void notifyAdminsInAppOnly(String title, String message) {
+        userRepository.findByRole(com.auction.labProject.entity.enums.Role.ADMIN)
+                .forEach(admin -> notificationService.createNotification(admin.getId(), title, message, null));
+    }
+
+    private void notifyBuyersInAppOnly(String title, String message) {
+        userRepository.findByRole(com.auction.labProject.entity.enums.Role.BUYER)
+                .forEach(buyer -> notificationService.createNotification(buyer.getId(), title, message, null));
+    }
+
+    private void notifyBuyersWithEmail(String title, String message, String emailSubject, String emailBody) {
+        userRepository.findByRole(Role.BUYER).forEach(buyer -> {
+            notificationService.createNotification(buyer.getId(), title, message, null);
+            if (buyer.getEmail() != null && !buyer.getEmail().isEmpty()) {
+                System.out.println("Sending email to: " + buyer.getEmail());
+                emailService.sendEmail(buyer.getEmail(), emailSubject, emailBody);
+            }
+        });
+    }
 }

@@ -19,11 +19,12 @@ export const Register = () => {
     agreeToTerms: false,
   });
 
+  const [formErrors, setFormErrors] = useState({});
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const handleChange = (e) => {
     const { name, value, type, checked, files } = e.target;
-  
+
     if (type === "file") {
       const file = files[0];
       setFormData({
@@ -37,152 +38,215 @@ export const Register = () => {
         [name]: type === "checkbox" ? checked : value,
       });
     }
+
+    setFormErrors((prev) => ({ ...prev, [name]: "" }));
   };
-  
+
   useEffect(() => {
-  return () => {
-    if (formData.profilePicturePreview) {
-      URL.revokeObjectURL(formData.profilePicturePreview);
+    return () => {
+      if (formData.profilePicturePreview) {
+        URL.revokeObjectURL(formData.profilePicturePreview);
+      }
+    };
+  }, [formData.profilePicturePreview]);
+
+  const validate = () => {
+    const errors = {};
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*]).{8,}$/;
+    const nameRegex = /^[A-Za-z]+$/;
+    const phoneRegex = /^(0\d{9}|\+[\d]{12})$/;
+
+    if (!formData.fname || !nameRegex.test(formData.fname)) {
+      errors.fname = "First name must contain only letters.";
     }
+
+    if (!formData.lname || !nameRegex.test(formData.lname)) {
+      errors.lname = "Last name must contain only letters.";
+    }
+
+    if (!formData.name.trim()) {
+      errors.name = "Username is required.";
+    }
+
+    if (!emailRegex.test(formData.email)) {
+      errors.email = "Invalid email address.";
+    }
+
+    if (!passwordRegex.test(newPassword)) {
+      setError("Password must be at least 8 characters and include uppercase, lowercase, number, and special character.");
+      return;
+    }
+
+
+    if (formData.password !== formData.confirmPassword) {
+      errors.confirmPassword = "Passwords do not match.";
+    }
+
+    if (!phoneRegex.test(formData.phone)) {
+      errors.phone = "Phone must start with 0 or + and have 10 or 13 digits respectively.";
+    }
+
+    if (!formData.dob) {
+      errors.dob = "Date of birth is required.";
+    } else {
+      const birthYear = new Date(formData.dob).getFullYear();
+      const currentYear = new Date().getFullYear();
+      const age = currentYear - birthYear;
+      if (age < 16 || age > 99) {
+        errors.dob = "Age must be between 16 and 99.";
+      }
+    }
+
+    if (!formData.gender) {
+      errors.gender = "Gender is required.";
+    }
+
+    if (!formData.agreeToTerms) {
+      errors.agreeToTerms = "You must agree to the terms.";
+    }
+
+    setFormErrors(errors);
+    return Object.keys(errors).length === 0;
   };
-}, [formData.profilePicturePreview]);
 
   const handleSubmit = async (e) => {
-  e.preventDefault();
+    e.preventDefault();
 
-  if (!formData.name || !formData.email || !formData.password || !formData.confirmPassword) {
-    alert("Please fill in all required fields.");
-    return;
-  }
+    if (!validate()) return;
 
-  if (formData.password !== formData.confirmPassword) {
-    alert("Passwords do not match!");
-    return;
-  }
-
-  try {
-    const formDataToSend = new FormData();
-    formDataToSend.append("firstName", formData.fname);
-    formDataToSend.append("lastName", formData.lname);  
-    formDataToSend.append("username", formData.name);  
-    formDataToSend.append("email", formData.email);
-    formDataToSend.append("password", formData.password);
-    formDataToSend.append("phone", formData.phone);
-    formDataToSend.append("dob", formData.dob);
-    formDataToSend.append("gender", formData.gender.toUpperCase());
-    formDataToSend.append("address", formData.address);
-    formDataToSend.append("agreeToTerms", formData.agreeToTerms);
-
-    if (formData.profilePicture) {
-      formDataToSend.append("profilePicture", formData.profilePicture);
-    }
-
-    const response = await fetch("http://localhost:8081/api/users/register", {
-      method: "POST",
-      body: formDataToSend,
-    });
-
-    let data;
     try {
-      data = await response.json();
-    } catch (jsonError) {
-      throw new Error("Invalid JSON response from server");
+      const formDataToSend = new FormData();
+      formDataToSend.append("firstName", formData.fname);
+      formDataToSend.append("lastName", formData.lname);
+      formDataToSend.append("username", formData.name);
+      formDataToSend.append("email", formData.email);
+      formDataToSend.append("password", formData.password);
+      formDataToSend.append("phone", formData.phone);
+      formDataToSend.append("dob", formData.dob);
+      formDataToSend.append("gender", formData.gender.toUpperCase());
+      formDataToSend.append("address", formData.address);
+      formDataToSend.append("agreeToTerms", formData.agreeToTerms);
+
+      if (formData.profilePicture) {
+        formDataToSend.append("profilePicture", formData.profilePicture);
+      }
+
+      const response = await fetch("http://localhost:8081/api/users/register", {
+        method: "POST",
+        body: formDataToSend,
+      });
+
+      const data = await response.json();
+      if (data.status === "success") {
+        setIsModalOpen(true);
+      } else {
+        setFormErrors({ general: data?.error || "Registration failed." });
+      }
+    } catch (error) {
+      console.error("Registration error:", error);
+      setFormErrors({ general: "Something went wrong. Please try again." });
     }
+  };
 
-    console.log("API Response:", data);
-
-if (data.status === "success") {
-      setIsModalOpen(true);
-    } else {
-      alert("Registration failed: " + (data?.error || "Unknown error occurred."));
-    }
-
-  } catch (error) {
-    console.error("Registration error:", error);
-    alert("Something went wrong. Please try again.");
-  }
-};
-
+  const ErrorMsg = ({ msg }) => (
+    <p className="text-red-500 text-sm mt-1">{msg}</p>
+  );
 
   return (
-    <div className="flex flex-col justify-center items-center min-h-screen bg-gradient-to-b from-[#4e3629] to-[#d2b48c] sticky overflow-hidden">
-      <header className="fixed top-0 w-full bg-[#503e35] py-3 shadow-lg z-10">
+    <div className="flex flex-col justify-center items-center min-h-screen bg-gradient-to-b from-[#4e3629] to-[#d2b48c] overflow-hidden">
+<header className="fixed top-0 w-full bg-[#503e35] py-3 shadow-lg z-10">
         <nav className="flex justify-between items-center px-12 max-w-5xl mx-auto">
           <div className="text-white text-2xl font-bold">Vintage Auction</div>
           <ul className="flex space-x-5 text-white font-bold text-lg">
             <li><a href="/" className="hover:text-[#d2b48c]">Home</a></li>
           </ul>
         </nav>
-      </header>
-
+      </header>      
       <div className="bg-[#8b6c53] p-10 mt-20 rounded-2xl shadow-2xl text-center w-[800px]">
         <h1 className="text-[rgb(40,29,12)] text-2xl font-bold mb-8">REGISTER YOUR ACCOUNT</h1>
+
         {formData.profilePicturePreview && (
-          <img src={formData.profilePicturePreview} alt="Profile Preview" className="mt-2 w-24 h-24 rounded-full mx-auto mb-3" />
+          <img
+            src={formData.profilePicturePreview}
+            alt="Profile Preview"
+            className="mt-2 w-24 h-24 rounded-full mx-auto mb-3"
+          />
         )}
-        <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-4 gap-y-2">
+
+        <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-4 gap-y-2 text-left">
           <div className="flex flex-col space-y-4">
-            <label className="text-left font-bold text-[rgb(40,29,12)]">First Name:</label>
-            <input type="text" name="fname" value={formData.fname} onChange={handleChange} placeholder="Enter your First name" className="p-3 rounded-full shadow-md bg-white" required />
-            <label className="text-left font-bold text-[rgb(40,29,12)]">Last Name:</label>
-            <input type="text" name="lname" value={formData.lname} onChange={handleChange} placeholder="Enter your Lastname" className="p-3 rounded-full shadow-md bg-white" required />
-            <label className="text-left font-bold text-[rgb(40,29,12)]">Username:</label>
-            <input type="text" name="name" value={formData.name} onChange={handleChange} placeholder="Enter your Username" className="p-3 rounded-full shadow-md border-none bg-white" required />
-            <label className="text-left font-bold text-[rgb(40,29,12)]">Email Address:</label>
-            <input type="email" name="email" value={formData.email} onChange={handleChange} placeholder="Enter your Email" className="p-3 rounded-full shadow-md border-none bg-white" required />
-            <label className="text-left font-bold text-[rgb(40,29,12)]">Password:</label>
-            <input type="password" name="password" value={formData.password} onChange={handleChange} placeholder="Enter your password" className="p-3 rounded-full shadow-md border-none bg-white" required />
-            <label className="text-left font-bold text-[rgb(40,29,12)]">Confirm Password:</label>
-            <input type="password" name="confirmPassword" value={formData.confirmPassword} onChange={handleChange} placeholder="Confirm your password" className="p-3 rounded-full shadow-md border-none bg-white" required />
-            <label className="text-left font-bold text-[rgb(40,29,12)]">Phone Number:</label>
-            <input type="tel" name="phone" value={formData.phone} onChange={handleChange} placeholder="Enter your phone number" className="p-3 rounded-full shadow-md border-none bg-white" />
+            <label>First Name:</label>
+            <input type="text" name="fname" value={formData.fname} onChange={handleChange} className="p-3 rounded-full" />
+            {formErrors.fname && <ErrorMsg msg={formErrors.fname} />}
+
+            <label>Last Name:</label>
+            <input type="text" name="lname" value={formData.lname} onChange={handleChange} className="p-3 rounded-full" />
+            {formErrors.lname && <ErrorMsg msg={formErrors.lname} />}
+
+            <label>Username:</label>
+            <input type="text" name="name" value={formData.name} onChange={handleChange} className="p-3 rounded-full" />
+            {formErrors.name && <ErrorMsg msg={formErrors.name} />}
+
+            <label>Email:</label>
+            <input type="email" name="email" value={formData.email} onChange={handleChange} className="p-3 rounded-full" />
+            {formErrors.email && <ErrorMsg msg={formErrors.email} />}
+
+            <label>Password:</label>
+            <input type="password" name="password" value={formData.password} onChange={handleChange} className="p-3 rounded-full" />
+            {formErrors.password && <ErrorMsg msg={formErrors.password} />}
+
+            <label>Confirm Password:</label>
+            <input type="password" name="confirmPassword" value={formData.confirmPassword} onChange={handleChange} className="p-3 rounded-full" />
+            {formErrors.confirmPassword && <ErrorMsg msg={formErrors.confirmPassword} />}
+
+            <label>Phone Number:</label>
+            <input type="tel" name="phone" value={formData.phone} onChange={handleChange} className="p-3 rounded-full" />
+            {formErrors.phone && <ErrorMsg msg={formErrors.phone} />}
           </div>
 
           <div className="flex flex-col space-y-4">
-            <label className="text-left font-bold text-[rgb(40,29,12)]">Profile Picture:</label>
-            <input type="file" name="profilePicture" onChange={handleChange} className="p-3 rounded-full shadow-md border-none bg-white" />
-            <label className="text-left font-bold text-[rgb(40,29,12)]">Date of Birth:</label>
-            <input
-  type="date"
-  name="dob"
-  value={formData.dob} 
-  onChange={handleChange}
-  className="p-3 rounded-full shadow-md border-none bg-white"
-  required
-/>
-            <label className="text-left font-bold text-[rgb(40,29,12)]">Gender:</label>
-            <select name="gender" value={formData.gender} onChange={handleChange} required className="p-3 rounded-full shadow-md border-none bg-white">
+            <label>Profile Picture:</label>
+            <input type="file" name="profilePicture" onChange={handleChange} className="p-3 rounded-full" />
+
+            <label>Date of Birth:</label>
+            <input type="date" name="dob" value={formData.dob} onChange={handleChange} className="p-3 rounded-full" />
+            {formErrors.dob && <ErrorMsg msg={formErrors.dob} />}
+
+            <label>Gender:</label>
+            <select name="gender" value={formData.gender} onChange={handleChange} className="p-3 rounded-full">
               <option value="">Select Gender</option>
               <option value="MALE">Male</option>
               <option value="FEMALE">Female</option>
             </select>
-            <label className="text-left font-bold text-[rgb(40,29,12)]">Address:</label>
-            <input type="text" name="address" value={formData.address} onChange={handleChange} placeholder="Enter your address" className="p-3 rounded-full shadow-md border-none bg-white" />
-            <div className="flex items-center gap-2">
-  <input
-    type="checkbox"
-    id="agreeToTerms"
-    name="agreeToTerms"
-    className="cursor-pointer w-4 h-4"
-    checked={formData.agreeToTerms}
-    onChange={handleChange}
-  />
-  <label htmlFor="agreeToTerms" className="text-[rgb(40,29,12)] cursor-pointer mt-4">
-    I agree to the{" "}
-    <a href="/terms" className="text-navy font-bold hover:underline">Terms and Conditions</a> and the{" "}
-    <a href="/privacy" className="text-navy font-bold hover:underline">Privacy Policy</a>.
-  </label>
-</div>
+            {formErrors.gender && <ErrorMsg msg={formErrors.gender} />}
+
+            <label>Address:</label>
+            <input type="text" name="address" value={formData.address} onChange={handleChange} className="p-3 rounded-full" />
+
+            <div className="flex items-start gap-2 mt-4">
+              <input
+                type="checkbox"
+                id="agreeToTerms"
+                name="agreeToTerms"
+                checked={formData.agreeToTerms}
+                onChange={handleChange}
+              />
+              <label htmlFor="agreeToTerms" className="text-sm">
+                I agree to the <a href="/terms" className="underline">Terms</a> and <a href="/privacy" className="underline">Privacy</a>.
+              </label>
+            </div>
+            {formErrors.agreeToTerms && <ErrorMsg msg={formErrors.agreeToTerms} />}
           </div>
 
           <div className="col-span-2">
-            <button type="submit" className="w-full p-3 bg-black text-white rounded-full font-bold cursor-pointer shadow-lg mt-5 mb-10 hover:bg-[rgb(158,121,90)]">
+            {formErrors.general && <ErrorMsg msg={formErrors.general} />}
+            <button type="submit" className="w-full p-3 bg-black text-white rounded-full font-bold mt-5 hover:bg-brown-700">
               REGISTER
             </button>
           </div>
         </form>
       </div>
-
 
       {isModalOpen && (
         <div className="fixed inset-0 flex justify-center items-center bg-black bg-opacity-50">
@@ -192,11 +256,11 @@ if (data.status === "success") {
           </div>
         </div>
       )}
-<footer className="w-full bg-[#503e35] text-white text-center py-4 fixed bottom-0">
-      <p>&copy; 2025 Vintage Auction. All rights reserved.</p>
-    </footer>
-    </div>
 
+      <footer className="w-full bg-[#503e35] text-white text-center py-4 fixed bottom-0">
+        <p>&copy; 2025 Vintage Auction. All rights reserved.</p>
+      </footer>
+    </div>
   );
 };
 

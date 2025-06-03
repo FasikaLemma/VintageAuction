@@ -5,7 +5,7 @@ import { AuthContext } from "../context/AuthContext";
 export const Login = () => {
     const navigate = useNavigate();
     const { login } = useContext(AuthContext);
-    const [email, setEmail] = useState("");
+const [identifier, setIdentifier] = useState("");
     const [password, setPassword] = useState("");
     const [error, setError] = useState("");
 
@@ -13,7 +13,7 @@ const handleLogin = async (e) => {
   e.preventDefault();
   setError("");
 
-  const success = await login({ email, password }, setError);
+const success = await login({ identifier, password }, setError);
 
   if (!success) {
     return;
@@ -39,15 +39,16 @@ const handleLogin = async (e) => {
                 {error && <p className="text-red-500">{error}</p>}
                 <form onSubmit={handleLogin}>
                     
-                    <label className="block text-left font-bold text-[rgb(40,29,12)] mb-1">Email Address :</label>
-                    <input
-                        type="email"
-                        placeholder="Enter your email"
-                        className="w-full p-3 mb-5 rounded-full shadow-md border-none bg-white"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        required
-                    />
+                    <label className="block text-left font-bold text-[rgb(40,29,12)] mb-1">Email or Username:</label>
+                        <input
+                            type="text"
+                            placeholder="Enter your email or username"
+                            className="w-full p-3 mb-5 rounded-full shadow-md border-none bg-white"
+                            value={identifier}
+                            onChange={(e) => setIdentifier(e.target.value)}
+                            required
+                        />
+
 
                     <label className="block text-left font-bold text-[rgb(40,29,12)] mb-1">Password :</label>
                     <input
