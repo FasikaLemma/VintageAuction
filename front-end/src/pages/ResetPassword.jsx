@@ -19,8 +19,32 @@ export const ResetPassword = () => {
         }
     }, [token]);
 
+    const validatePassword = (password) => {
+    const minLength = 8;
+    const uppercase = /[A-Z]/;
+    const lowercase = /[a-z]/;
+    const digit = /[0-9]/;
+    const specialChar = /[!@#$%^&*]/;
+
+    if (password.length < minLength) return "Password must be at least 8 characters.";
+    if (!uppercase.test(password)) return "Password must include at least one uppercase letter.";
+    if (!lowercase.test(password)) return "Password must include at least one lowercase letter.";
+    if (!digit.test(password)) return "Password must include at least one number.";
+    if (!specialChar.test(password)) return "Password must include at least one special character (!@#$%^&*).";
+    return "";
+};
+
+
     const handleResetPassword = async (e) => {
         e.preventDefault();
+
+        const passwordValidationError = validatePassword(newPassword);
+        if (passwordValidationError) {
+            setError(passwordValidationError);
+            setMessage("");
+            return;
+        }
+
 
         if (newPassword !== confirmPassword) {
             setError("Passwords do not match.");

@@ -4,7 +4,6 @@ import AdminHeader from "../components/AdminHeader";
 import Footer from "../components/Footer";
 const SellItem = () => {
     const navigate = useNavigate();
-    const [auctionsState, setAuctions] = useState(auctions);
     const [formData, setFormData] = useState({
         title: "",
         description: "",

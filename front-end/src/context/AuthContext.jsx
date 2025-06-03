@@ -66,9 +66,9 @@ useEffect(() => {
 }, []); // ← empty dependency array
 
 
-const login = async ({ email, password }, setError) => {
+const login = async ({ identifier, password }, setError) => {
   try {
-    const { data } = await api.post("/auth/login", { email, password });
+    const { data } = await api.post("/auth/login", { identifier, password });
     console.log("Login response:", data);
 
     if (!data.success) {
@@ -93,6 +93,7 @@ const login = async ({ email, password }, setError) => {
     return false;
   }
 };
+
 
 
 

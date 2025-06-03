@@ -122,21 +122,25 @@ const Receipt = () => {
                         <p className="text-gray-600"><strong>Payment Method:</strong> Mobile Banking</p>
                     </div>
 
-                    <div className="text-lg border-t pt-4">
-                        <p className="flex justify-between"><span className="font-semibold">Total Paid:</span> {receiptData.totalTransactionAmount} {receiptData.currency}</p>
-                        <p className="flex justify-between"><span className="font-semibold">Payment Status:</span> {receiptData.status || "Success"}</p>
-                    </div>
 
                     {receiptData.items?.length > 0 && (
-                        <div className="mt-6">
-                            <h3 className="text-lg font-bold mb-2">Purchased Auctions:</h3>
-                            <ul className="list-disc list-inside text-gray-700">
-                                {receiptData.items.map((item, index) => (
-                                    <li key={index}>{item.auctionTitle}</li>
-                                ))}
-                            </ul>
-                        </div>
-                    )}
+                    <div className="mt-6">
+                        <h3 className="text-lg font-bold mb-2">Purchased Auctions:</h3>
+                        <ul className="list-disc list-inside text-gray-700">
+                            {receiptData.items.map((item, index) => (
+                                <li key={index} className="flex justify-between">
+                                    <span>{item.auctionTitle}</span>
+                                    <span>{item.amount} {receiptData.currency}</span> 
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                )}
+
+                <div className="text-lg border-t pt-4">
+                        <p className="flex justify-between"><span className="font-semibold">Total Paid:</span> {receiptData.totalTransactionAmount} {receiptData.currency}</p>
+                    </div>
+
 
                     <button
                         onClick={handleDownloadReceipt}
