@@ -37,15 +37,21 @@ public class ChapaPaymentService {
     private final WonAuctionRepository wonAuctionRepository;
     private final BidRepository bidRepository;
     private final UserRepository userRepository;
+    private final NotificationService notificationService;
+    private final EmailService emailService;
+
     public ChapaPaymentService(TransactionRepository transactionRepository,
                                WonAuctionRepository wonAuctionRepository,
                                BidRepository bidRepository,
-                               UserRepository userRepository,  AuctionRepository auctionRepository) {  // Inject here
+                               UserRepository userRepository,  AuctionRepository auctionRepository, NotificationService notificationService,
+                               EmailService emailService) {  // Inject here
         this.transactionRepository = transactionRepository;
         this.wonAuctionRepository = wonAuctionRepository;
         this.bidRepository = bidRepository;
         this.userRepository = userRepository;
-        this.auctionRepository = auctionRepository; // Assign here
+        this.auctionRepository = auctionRepository;
+        this.notificationService = notificationService; // Injected here
+        this.emailService = emailService;
     }
 
     public String initializePayment(TransactionDTO dto) throws IOException {
@@ -193,16 +199,34 @@ public class ChapaPaymentService {
             throw new RuntimeException("User not found with email: " + email);
         }
 
-        Integer userId = userOptional.get().getId();
+        User user = userOptional.get();
+        Integer userId = user.getId();
 
         List<Integer> auctionIds = transactionRepository.findAuctionIdsByTxRefAndUserId(returnedTxRef, userId);
         if (auctionIds == null || auctionIds.isEmpty()) {
             throw new RuntimeException("No matching bids found for tx_ref: " + returnedTxRef);
         }
 
+        // Update DB payment status
         bidRepository.updatePaymentStatusToPaidByAuctionIdsAndUserId(auctionIds, userId);
+
+        // Send in-app notification
+        notificationService.createNotification(
+                userId,
+                "Payment Successful",
+                "Your payment has been verified successfully. Click to view your receipt.",
+                "/payment/receipt?tx_ref=" + returnedTxRef
+        );
+
+        // Send email notification
+        String subject = "Payment Receipt - Auction Platform";
+        String receiptUrl = "http://localhost:8081/api/payment/receipt?tx_ref=" + returnedTxRef;
+        String emailBody = "Dear " + user.getFirstName() + ",\n\n"
+                + "Your payment has been verified successfully.\n"
+                + "You can download your payment receipt from the link below:\n\n"
+                + receiptUrl + "\n\n"
+                + "Thank you for using our auction platform.\n";
+
+        emailService.sendEmail(user.getEmail(), subject, emailBody);
     }
-
-
-
 }

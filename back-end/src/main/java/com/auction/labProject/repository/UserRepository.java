@@ -1,20 +1,20 @@
 package com.auction.labProject.repository;
 
 import com.auction.labProject.entity.User;
+import com.auction.labProject.entity.enums.Role;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.Timestamp;
+import java.util.List;
 import java.util.Optional;
 
 public interface UserRepository extends JpaRepository<User, Integer> {
     Optional<User> findByEmail(String email);
     Optional<User> findByUsername(String username);
 
-    // Remove this method because User entity doesn't have resetToken
-    // Optional<User> findByResetToken(String resetToken);
 
     // Refresh token methods
     Optional<User> findByRefreshToken(String refreshToken);
@@ -31,7 +31,6 @@ public interface UserRepository extends JpaRepository<User, Integer> {
 
     Optional<User> findById(Integer userId);
 
-    // Additional useful queries
-    boolean existsByEmail(String email);
-    boolean existsByUsername(String username);
+    List<User> findByRole(Role role);
+
 }

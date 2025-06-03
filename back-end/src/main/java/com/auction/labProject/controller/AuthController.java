@@ -68,14 +68,21 @@ public class AuthController {
             @RequestBody Map<String, String> credentials,
             HttpServletResponse response) {
 
-        if (!credentials.containsKey("email") || !credentials.containsKey("password")) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Email and password are required"));
+        if (!credentials.containsKey("identifier") || !credentials.containsKey("password")) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Username/email and password are required"));
         }
 
-        String email = credentials.get("email").trim();
+        String identifier = credentials.get("identifier").trim();
         String password = credentials.get("password").trim();
 
-        Optional<User> optionalUser = userRepository.findByEmail(email);
+        Optional<User> optionalUser;
+
+        // Simple regex to check if identifier is an email
+        if (identifier.matches("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$")) {
+            optionalUser = userRepository.findByEmail(identifier);
+        } else {
+            optionalUser = userRepository.findByUsername(identifier);
+        }
 
         if (optionalUser.isPresent()) {
             User user = optionalUser.get();
@@ -92,8 +99,8 @@ public class AuthController {
                 );
 
                 addTokenCookie(response, "refresh_token", refreshToken,
-                (int)(jwtTokenUtil.getRefreshTokenExpiration() / 1000));
-                // User info only
+                        (int)(jwtTokenUtil.getRefreshTokenExpiration() / 1000));
+
                 Map<String, Object> responseBody = new HashMap<>();
                 responseBody.put("success", true);
                 responseBody.put("email", user.getEmail());
@@ -105,7 +112,7 @@ public class AuthController {
         }
 
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                .body(Map.of("success", false, "error", "Invalid email or password"));
+                .body(Map.of("success", false, "error", "Invalid username/email or password"));
     }
 
     @PostMapping("/refresh-token")

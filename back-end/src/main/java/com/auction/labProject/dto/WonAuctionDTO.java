@@ -12,13 +12,13 @@ public class WonAuctionDTO {
     private BigDecimal startingPrice;
     private LocalDateTime endTime;
     private String categoryName;
-    private String paymentStatus;  // stored as String
+    private String paymentStatus;
     private BigDecimal winningBid;
+    private boolean emailSent;
 
-    // Constructor receives enum, converts to String internally
     public WonAuctionDTO(Integer auctionId, String title, String description, String image,
                          BigDecimal startingPrice, LocalDateTime endTime, String categoryName,
-                         String paymentStatus, BigDecimal winningBid) {
+                         String paymentStatus, BigDecimal winningBid, boolean emailSent) {
         this.auctionId = auctionId;
         this.title = title;
         this.description = description;
@@ -28,6 +28,8 @@ public class WonAuctionDTO {
         this.categoryName = categoryName;
         this.paymentStatus = paymentStatus;
         this.winningBid = winningBid;
+        this.emailSent = emailSent;
+
     }
 
     // Getters
@@ -67,6 +69,11 @@ public class WonAuctionDTO {
         return winningBid;
     }
 
+    public boolean isEmailSent() {
+        return emailSent;
+    }
+
+
     // Setters
     public void setAuctionId(Integer auctionId) {
         this.auctionId = auctionId;
@@ -102,5 +109,9 @@ public class WonAuctionDTO {
 
     public void setWinningBid(BigDecimal winningBid) {
         this.winningBid = winningBid;
+    }
+
+    public void setEmailSent(boolean emailSent) {
+        this.emailSent = emailSent;
     }
 }

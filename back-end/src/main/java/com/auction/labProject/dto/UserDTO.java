@@ -14,10 +14,10 @@ public class UserDTO {
     private String email;
     private String phone;
     private LocalDate dob;
-    private Gender gender;  // String instead of Enum for flexibility
+    private Gender gender;
     private String address;
     private String profilePicture;
-    private Role role;    // String instead of Enum
+    private Role role;
     private String refreshToken;
     private Timestamp refreshTokenExpiry;
 

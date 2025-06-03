@@ -55,7 +55,7 @@ public class CustomTransactionRepositoryImpl implements CustomTransactionReposit
         );
 
         String itemsSql = """
-            SELECT a.id, a.title
+            SELECT a.id, a.title, t.amount
             FROM transactions t
             JOIN auctions a ON a.id = t.auction_id
             WHERE t.tx_ref = :txRef
@@ -68,7 +68,8 @@ public class CustomTransactionRepositoryImpl implements CustomTransactionReposit
         for (Object[] item : itemRows) {
             receipt.addItem(new ReceiptItemDTO(
                     ((Number) item[0]).intValue(),
-                    (String) item[1]
+                    (String) item[1],
+                    ((Number) item[2]).doubleValue()
             ));
         }
 

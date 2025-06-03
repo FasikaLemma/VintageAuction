@@ -1,4 +1,9 @@
 package com.auction.labProject.repository;
 
-public class WonAuctionEmailRepository {
+import com.auction.labProject.entity.WonAuctionEmail;
+import com.auction.labProject.entity.WonAuctionEmailId;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+public interface WonAuctionEmailRepository extends JpaRepository<WonAuctionEmail, WonAuctionEmailId> {
+    boolean existsById(WonAuctionEmailId id);
 }
