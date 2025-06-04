@@ -156,6 +156,14 @@ export const Register = () => {
 
   return (
     <div className="flex flex-col justify-center items-center min-h-screen bg-gradient-to-b from-[#4e3629] to-[#d2b48c] overflow-hidden">
+      <header className="fixed top-0 w-full bg-[#503e35] py-3 shadow-lg z-10">
+        <nav className="flex justify-between items-center px-12 max-w-5xl mx-auto">
+          <div className="text-white text-2xl font-bold">Vintage Auction</div>
+          <ul className="flex space-x-5 text-white font-bold text-lg">
+            <li><a href="/" className="hover:text-[#d2b48c]">Home</a></li>
+          </ul>
+        </nav>
+      </header>   
    
       <div className="bg-[#8b6c53] p-10 mt-20 rounded-2xl shadow-2xl text-center w-[800px]">
         <h1 className="text-[rgb(40,29,12)] text-2xl font-bold mb-8">REGISTER YOUR ACCOUNT</h1>
