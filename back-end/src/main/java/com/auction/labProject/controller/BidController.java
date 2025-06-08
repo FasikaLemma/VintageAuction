@@ -5,7 +5,6 @@ import com.auction.labProject.dto.BidDTO;
 import com.auction.labProject.dto.PlaceBidDTO;
 import com.auction.labProject.entity.Bid;
 import com.auction.labProject.service.BidService;
-import jakarta.servlet.http.HttpSession;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -13,8 +12,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
 import java.util.*;
-import com.auction.labProject.entity.User;
-import com.auction.labProject.repository.UserRepository;
+
 import com.auction.labProject.config.JwtTokenUtil;
 
 @RestController

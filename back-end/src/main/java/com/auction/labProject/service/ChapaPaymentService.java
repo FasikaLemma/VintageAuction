@@ -207,6 +207,12 @@ public class ChapaPaymentService {
             throw new RuntimeException("No matching bids found for tx_ref: " + returnedTxRef);
         }
 
+        boolean alreadyNotified = transactionRepository.existsByTxRefAndUserIdAndNotifiedTrue(returnedTxRef, userId);
+        if (alreadyNotified) {
+            logger.info("User has already been notified for transaction: " + returnedTxRef);
+            return;
+        }
+
         // Update DB payment status
         bidRepository.updatePaymentStatusToPaidByAuctionIdsAndUserId(auctionIds, userId);
 
@@ -215,12 +221,12 @@ public class ChapaPaymentService {
                 userId,
                 "Payment Successful",
                 "Your payment has been verified successfully. Click to view your receipt.",
-                "/payment/receipt?tx_ref=" + returnedTxRef
+                "/receipt?transaction_id=" + returnedTxRef
         );
 
         // Send email notification
         String subject = "Payment Receipt - Auction Platform";
-        String receiptUrl = "http://localhost:8081/api/payment/receipt?tx_ref=" + returnedTxRef;
+        String receiptUrl = "http://localhost:5173/receipt?transaction_id=" + returnedTxRef;
         String emailBody = "Dear " + user.getFirstName() + ",\n\n"
                 + "Your payment has been verified successfully.\n"
                 + "You can download your payment receipt from the link below:\n\n"
@@ -228,5 +234,7 @@ public class ChapaPaymentService {
                 + "Thank you for using our auction platform.\n";
 
         emailService.sendEmail(user.getEmail(), subject, emailBody);
+        transactionRepository.markNotifiedByTxRefAndUserId(returnedTxRef, userId);
+
     }
 }

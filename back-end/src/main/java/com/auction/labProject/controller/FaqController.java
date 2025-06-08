@@ -6,7 +6,6 @@ import com.auction.labProject.service.FaqService;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.http.ResponseEntity;
-import java.util.Collections;
 
 
 import java.util.List;

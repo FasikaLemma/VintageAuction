@@ -43,21 +43,36 @@ public class WonAuctionService {
         List<User> admins = userRepository.findByRole(Role.ADMIN);
 
         // Notify admins via in-app notification and email
+// Notify admins via in-app notification and email
         admins.forEach(admin -> {
-            // Check if notification for admin already exists
-            boolean notificationExists = notificationService.existsNotification(admin.getId(), "Item Won", "An item has been won.");
-            if (!notificationExists) {
-                notificationService.createNotification(admin.getId(), "Item Won", "An item has been won.", null);
-            }
+            for (WonAuction wonAuction : wonAuctions) {
+                // Create specific notification message with item details and user's full name
+                String adminNotificationMessage = "Item \"" + wonAuction.getTitle() + "\" has been won by " +
+                        winner.getFirstName() + " " + winner.getLastName();
 
-            if (admin.getEmail() != null && !admin.getEmail().isEmpty() && winner != null) {
-                for (WonAuction wonAuction : wonAuctions) {
+                // Check if notification for this specific item already exists
+                boolean notificationExists = notificationService.existsNotification(
+                        admin.getId(),
+                        "Item Won: " + wonAuction.getTitle(),
+                        adminNotificationMessage
+                );
+
+                if (!notificationExists) {
+                    notificationService.createNotification(
+                            admin.getId(),
+                            "Item Won: " + wonAuction.getTitle(),
+                            adminNotificationMessage,
+                            null
+                    );
+                }
+
+                if (admin.getEmail() != null && !admin.getEmail().isEmpty() && winner != null) {
                     WonAuctionEmailId emailId = new WonAuctionEmailId(wonAuction.getAuctionId(), admin.getId(), Role.ADMIN);
                     Optional<WonAuctionEmail> emailRecordOpt = wonAuctionEmailRepository.findById(emailId);
 
                     boolean emailSent = emailRecordOpt.map(WonAuctionEmail::isEmailSent).orElse(false);
                     if (!emailSent) {
-                        String subject = "Auction Item Won Notification";
+                        String subject = "Auction Item Won Notification: " + wonAuction.getTitle();
                         String body = "An auction item titled \"" + wonAuction.getTitle() + "\" has been won by "
                                 + winner.getFirstName() + " " + winner.getLastName() + ".\n\n"
                                 + "Please review the auction details for further action.";
@@ -70,14 +85,22 @@ public class WonAuctionService {
                 }
             }
         });
-
         // In-app notifications for user — one per item, simple message with item title
         for (WonAuction wonAuction : wonAuctions) {
-            String notificationMessage = "Congratulations! You have won this item: " + wonAuction.getTitle();
-            // Check if notification already exists for this user, title, and message
-            boolean notificationExists = notificationService.existsNotification(userId, "Item Won", notificationMessage);
+            String notificationMessage = "Congratulations! You have won the item: " + wonAuction.getTitle();
+            // Check if notification already exists for this specific item
+            boolean notificationExists = notificationService.existsNotification(
+                    userId,
+                    "Item Won: " + wonAuction.getTitle(),
+                    notificationMessage
+            );
             if (!notificationExists) {
-                notificationService.createNotification(userId, "Item Won", notificationMessage, null);
+                notificationService.createNotification(
+                        userId,
+                        "Item Won: " + wonAuction.getTitle(),
+                        notificationMessage,
+                        null
+                );
             }
         }
 
