@@ -177,7 +177,9 @@ const markNotificationAsRead = async (notificationId) => {
       {notifications.length === 0 ? (
         <div className="px-4 py-2">No notifications</div>
       ) : (
-        notifications.map((notif) => (
+[...notifications]
+  .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+  .map((notif) => (
          <div
   key={notif.id}
   className={`flex justify-between items-start px-4 py-2 hover:bg-gray-100 cursor-pointer transition-all duration-200 ${

@@ -1,6 +1,6 @@
+import { Modal } from "antd";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-
 export const Register = () => {
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
@@ -21,6 +21,8 @@ export const Register = () => {
 
   const [formErrors, setFormErrors] = useState({});
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isErrorModalOpen, setIsErrorModalOpen] = useState(false); // State for error modal
+  const [errorMessage, setErrorMessage] = useState(""); // State to store error message
 
   const handleChange = (e) => {
     const { name, value, type, checked, files } = e.target;
@@ -73,11 +75,9 @@ export const Register = () => {
       errors.email = "Invalid email address.";
     }
 
-    if (!passwordRegex.test(newPassword)) {
-      setError("Password must be at least 8 characters and include uppercase, lowercase, number, and special character.");
-      return;
+    if (!passwordRegex.test(formData.password)) {
+      errors.password = "Password must be at least 8 characters and include uppercase, lowercase, number, and special character.";
     }
-
 
     if (formData.password !== formData.confirmPassword) {
       errors.confirmPassword = "Passwords do not match.";
@@ -108,6 +108,11 @@ export const Register = () => {
 
     setFormErrors(errors);
     return Object.keys(errors).length === 0;
+  };
+
+  const showErrorModal = (message) => {
+    setErrorMessage(message);
+    setIsErrorModalOpen(true);
   };
 
   const handleSubmit = async (e) => {
@@ -141,11 +146,11 @@ export const Register = () => {
       if (data.status === "success") {
         setIsModalOpen(true);
       } else {
-        setFormErrors({ general: data?.error || "Registration failed." });
+        showErrorModal(data?.error || "Registration failed.");
       }
     } catch (error) {
       console.error("Registration error:", error);
-      setFormErrors({ general: "Something went wrong. Please try again." });
+      showErrorModal("Something went wrong. Please try again.");
     }
   };
 
@@ -153,9 +158,9 @@ export const Register = () => {
     <p className="text-red-500 text-sm mt-1">{msg}</p>
   );
 
+
   return (
-    <div className="flex flex-col justify-center items-center min-h-screen bg-gradient-to-b from-[#4e3629] to-[#d2b48c] overflow-hidden">
-<header className="fixed top-0 w-full bg-[#503e35] py-3 shadow-lg z-10">
+<div className="flex flex-col justify-center items-center min-h-screen bg-gradient-to-b from-[#4e3629] to-[#d2b48c] overflow-hidden pb-16"> {/* Added pb-16 for bottom padding */}      <header className="fixed top-0 w-full bg-[#503e35] py-3 shadow-lg z-10">
         <nav className="flex justify-between items-center px-12 max-w-5xl mx-auto">
           <div className="text-white text-2xl font-bold">Vintage Auction</div>
           <ul className="flex space-x-5 text-white font-bold text-lg">
@@ -163,7 +168,7 @@ export const Register = () => {
           </ul>
         </nav>
       </header>      
-      <div className="bg-[#8b6c53] p-10 mt-20 rounded-2xl shadow-2xl text-center w-[800px]">
+      <div className="bg-[#8b6c53] p-10 mt-20 rounded-2xl shadow-2xl text-center w-[800px] ">
         <h1 className="text-[rgb(40,29,12)] text-2xl font-bold mb-8">REGISTER YOUR ACCOUNT</h1>
 
         {formData.profilePicturePreview && (
@@ -175,7 +180,7 @@ export const Register = () => {
         )}
 
         <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-4 gap-y-2 text-left">
-          <div className="flex flex-col space-y-4">
+          <div className="flex flex-col space-y-4 text-lg">
             <label>First Name:</label>
             <input type="text" name="fname" value={formData.fname} onChange={handleChange} className="p-3 rounded-full" />
             {formErrors.fname && <ErrorMsg msg={formErrors.fname} />}
@@ -205,7 +210,7 @@ export const Register = () => {
             {formErrors.phone && <ErrorMsg msg={formErrors.phone} />}
           </div>
 
-          <div className="flex flex-col space-y-4">
+          <div className="flex flex-col space-y-4 text-lg">
             <label>Profile Picture:</label>
             <input type="file" name="profilePicture" onChange={handleChange} className="p-3 rounded-full" />
 
@@ -224,7 +229,7 @@ export const Register = () => {
             <label>Address:</label>
             <input type="text" name="address" value={formData.address} onChange={handleChange} className="p-3 rounded-full" />
 
-            <div className="flex items-start gap-2 mt-4">
+            <div className="flex items-start gap-2 mt-3">
               <input
                 type="checkbox"
                 id="agreeToTerms"
@@ -232,7 +237,7 @@ export const Register = () => {
                 checked={formData.agreeToTerms}
                 onChange={handleChange}
               />
-              <label htmlFor="agreeToTerms" className="text-sm">
+              <label htmlFor="agreeToTerms" className="text-sm -mt-1">
                 I agree to the <a href="/terms" className="underline">Terms</a> and <a href="/privacy" className="underline">Privacy</a>.
               </label>
             </div>
@@ -256,6 +261,17 @@ export const Register = () => {
           </div>
         </div>
       )}
+
+      <Modal
+        title="Registration Error"
+        open={isErrorModalOpen}
+        onOk={() => setIsErrorModalOpen(false)}
+        onCancel={() => setIsErrorModalOpen(false)}
+        okText="OK"
+        cancelText="Close"
+      >
+        <p>{errorMessage}</p>
+      </Modal>
 
       <footer className="w-full bg-[#503e35] text-white text-center py-4 fixed bottom-0">
         <p>&copy; 2025 Vintage Auction. All rights reserved.</p>

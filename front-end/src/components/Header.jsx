@@ -277,7 +277,9 @@ useEffect(() => {
       {notifications.length === 0 ? (
         <div className="px-4 py-2">No notifications</div>
       ) : (
-        notifications.map((notif) => (
+[...notifications]
+  .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+  .map((notif) => (
         <div
   key={notif.id}
   className={`flex justify-between items-start px-4 py-2 hover:bg-gray-100 cursor-pointer transition-all duration-200 ${
@@ -285,13 +287,15 @@ useEffect(() => {
   } ${swipingId === notif.id ? "swipe-left" : ""}`}
 >
 
-            <div
-              className="flex-1 pr-2"
-              onClick={() => {
-                if (!notif.isRead) markNotificationAsRead(notif.id);
-                if (notif.link) navigate(notif.link);
-              }}
-            >
+           <div
+  className="flex-1 pr-2"
+  onClick={() => {
+    if (notif.link) {
+      navigate(notif.link);
+    }
+  }}
+>
+
               <div className="font-semibold">{notif.title}</div>
               <div className="text-sm">{notif.message}</div>
             </div>

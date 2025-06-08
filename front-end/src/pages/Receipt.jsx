@@ -1,17 +1,17 @@
-import { jsPDF } from "jspdf";
-import "jspdf-autotable";
+import jsPDF from 'jspdf';
+import 'jspdf-autotable';
+import autoTable from 'jspdf-autotable';
 import { useEffect, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import Footer from "../components/Footer";
 import Header from "../components/Header";
 
 const Receipt = () => {
-    const location = useLocation();
     const [receiptData, setReceiptData] = useState(null);
     const [error, setError] = useState("");
+const [searchParams] = useSearchParams();
 
-    const queryParams = new URLSearchParams(location.search);
-    const tx_ref = queryParams.get("transaction_id");
+const tx_ref = searchParams.get("transaction_id");
 
     useEffect(() => {
         const fetchReceiptData = async () => {
@@ -52,42 +52,63 @@ const Receipt = () => {
         fetchReceiptData();
     }, [tx_ref]);
 
-    const handleDownloadReceipt = () => {
-        if (!receiptData) return;
+const handleDownloadReceipt = () => {
+    if (!receiptData) return;
 
-        const doc = new jsPDF();
-        doc.setFontSize(20);
-        doc.text("Vintage Auction - Payment Receipt", 15, 20);
+    const doc = new jsPDF();
 
-        doc.setFontSize(12);
-        doc.text(`Transaction ID: ${receiptData.txRef}`, 15, 40);
-        doc.text(`Name: ${receiptData.firstName} ${receiptData.lastName}`, 15, 50);
-        doc.text(`Email: ${receiptData.email}`, 15, 60);
-        doc.text(`Date: ${receiptData.transactionDate ? new Date(receiptData.transactionDate).toLocaleString() : "N/A"}`, 15, 70);
-        doc.text(`Payment Method: Mobile Banking`, 15, 80); // Hardcoded, update if needed
+    doc.setFontSize(20);
+    doc.text("Vintage Auction - Payment Receipt", 15, 20);
 
-        const tableData = [
-            ["Total Paid", `${receiptData.totalTransactionAmount} ${receiptData.currency}`],
-            ["Payment Status", receiptData.status || "Success"],
-        ];
+    doc.setFontSize(12);
+    const infoY = 40;
+    doc.text(`Transaction ID: ${receiptData.txRef}`, 15, infoY);
+    doc.text(`First Name: ${receiptData.firstName}`, 15, infoY + 10);
+    doc.text(`Last Name: ${receiptData.lastName}`, 15, infoY + 20);
+    doc.text(`Email: ${receiptData.email}`, 15, infoY + 30);
+    doc.text(`Date: ${receiptData.transactionDate ? new Date(receiptData.transactionDate).toLocaleString() : "N/A"}`, 15, infoY + 40);
+    doc.text("Payment Method: Mobile Banking", 15, infoY + 50); // hardcoded as in UI
 
-        doc.autoTable({
-            startY: 90,
-            head: [["Description", "Amount"]],
-            body: tableData,
+    let nextY = infoY + 60;
+
+    if (receiptData.items?.length > 0) {
+        doc.setFontSize(14);
+        doc.text("Purchased Auctions:", 15, nextY);
+        nextY += 6;
+
+        const auctionBody = receiptData.items.map(item => [
+            item.auctionTitle,
+            `${item.amount} ${receiptData.currency}`
+        ]);
+
+        autoTable(doc, {
+            startY: nextY,
+            head: [["Auction Title", "Amount"]],
+            body: auctionBody,
             theme: "grid",
             headStyles: { fillColor: [62, 81, 181] },
+            styles: { fontSize: 11 },
         });
 
-        if (receiptData.items?.length > 0) {
-            doc.text("Auction Items:", 15, doc.lastAutoTable.finalY + 10);
-            receiptData.items.forEach((item, index) => {
-                doc.text(`${index + 1}. ${item.auctionTitle} (ID: ${item.auctionId})`, 20, doc.lastAutoTable.finalY + 20 + (index * 10));
-            });
-        }
+        nextY = doc.lastAutoTable.finalY + 10;
+    }
 
-        doc.save(`receipt_${receiptData.txRef}.pdf`);
-    };
+    doc.setFontSize(12);
+    autoTable(doc, {
+        startY: nextY,
+        head: [["Description", "Amount"]],
+        body: [
+            ["Total Paid", `${receiptData.totalTransactionAmount} ${receiptData.currency}`],
+            ["Payment Status", receiptData.status || "Success"],
+        ],
+        theme: "grid",
+        headStyles: { fillColor: [62, 81, 181] },
+        styles: { fontSize: 11 },
+    });
+
+    doc.save(`receipt_${receiptData.txRef}.pdf`);
+};
+
 
     if (error) {
         return (

@@ -28,9 +28,10 @@ import SellItem from "./pages/SellItem";
 import Terms from "./pages/Terms";
 import UpdateAuction from "./pages/UpdateAuction";
 
+const token = localStorage.getItem("accessToken");
+
 const PrivateRoute = ({ element }) => {
   const { loading } = React.useContext(AuthContext);
-const token = localStorage.getItem("accessToken");
 
   if (loading) {
     return <Spinner />;
@@ -39,12 +40,29 @@ const token = localStorage.getItem("accessToken");
   return token ? element : <Navigate to="/" replace />;
 };
 
+const DefaultRoute = () => {
+  const { loading } = React.useContext(AuthContext);
+  const user = JSON.parse(localStorage.getItem("user")); // parse user object
+
+  if (loading) {
+    return <Spinner />;
+  }
+
+  if (user?.role === "ADMIN") {
+    return <Navigate to="/login" replace />;
+  }
+
+  return <Navigate to="/dashboard" replace />;
+};
+
+
+
 function App() {
   return (
     <AuthProvider>
         <Routes>
           {/* Public Routes */}
-          <Route path="/" element={<Dashboard />} />
+          <Route path="/" element={<DefaultRoute />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/terms" element={<Terms />} />
