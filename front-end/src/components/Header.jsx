@@ -1,6 +1,6 @@
 import axios from "axios";
 import { useContext, useEffect, useRef, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import '../App.css';
 import DeleteModal from "../components/DeleteModal";
 import LogoutModal from "../components/LogoutModal";
@@ -8,7 +8,6 @@ import ResetPasswordModal from "../components/ResetPasswordModal";
 import { AuthContext } from "../context/AuthContext";
 export const Header = () => {
     const navigate = useNavigate();
-    const location = useLocation();
     const { user, logout, accessToken } = useContext(AuthContext);
     
     const [menuOpen, setMenuOpen] = useState(false);
@@ -120,37 +119,41 @@ useEffect(() => {
     const [deleteError, setDeleteError] = useState("");
 
     const handleDeleteAccount = async () => {
-    if (!accessToken) {
-      setDeleteError("User is not authenticated.");
-      return;
-    }
+  if (!accessToken) {
+    setDeleteError("User is not authenticated.");
+    return;
+  }
 
-    try {
-      const response = await axios.delete(
-        "http://localhost:8081/api/users/delete-account",
-        {
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-          },
-          withCredentials: true,
-        }
-      );
-
-      if (response.data.status === "success") {
-        logout();
-        setIsDeleteModalOpen(false);
-        navigate("/");
-      } else {
-        setDeleteError(response.data.message || "Failed to delete account.");
+  try {
+    const response = await axios.delete(
+      "http://localhost:8081/api/users/delete-account",
+      {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+        withCredentials: true,
       }
-    } catch (error) {
-      console.error("Error deleting account:", error);
-      setDeleteError(
-        error.response?.data?.message ||
-          "An error occurred while deleting the account."
-      );
+    );
+
+    if (response.data.status === "success") {
+      
+      localStorage.removeItem("accessToken");
+      localStorage.removeItem("user");
+
+      logout(); 
+      setIsDeleteModalOpen(false);
+      navigate("/");
+    } else {
+      setDeleteError(response.data.message || "Failed to delete account.");
     }
-  };
+  } catch (error) {
+    console.error("Error deleting account:", error);
+    setDeleteError(
+      error.response?.data?.message ||
+        "An error occurred while deleting the account."
+    );
+  }
+};
 
 
 
@@ -189,16 +192,24 @@ useEffect(() => {
                     {categoriesOpen && (
                         
                         <div className="absolute right-0 mt-2 w-48 bg-white text-black rounded-lg shadow-lg z-50">
-                            {Array.isArray(categories) && categories.map((category) => (
-                    <Link
-                        key={category.id}
-                        to={`/category/${category.id}`}
-                        className="block px-4 py-2 hover:bg-gray-200"
-                        onClick={() => setCategoriesOpen(false)}
-                    >
-                        {category.name}
-                    </Link>
-                    ))}
+                           <Link
+                          to="/"
+                          className="block px-4 py-2 hover:bg-gray-200 font-semibold"
+                          onClick={() => setCategoriesOpen(false)}
+                      >
+                          All
+                      </Link>
+                      {Array.isArray(categories) && categories.map((category) => (
+                          <Link
+                              key={category.id}
+                              to={`/category/${category.id}`}
+                              className="block px-4 py-2 hover:bg-gray-200"
+                              onClick={() => setCategoriesOpen(false)}
+                          >
+                              {category.name}
+                          </Link>
+                      ))}
+
 
                         </div>
                     

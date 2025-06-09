@@ -17,6 +17,7 @@ const SellItem = () => {
     const [errorMessage, setErrorMessage] = useState("");
     const accessToken=localStorage.getItem("accessToken");
  const [categories, setCategories] = useState([]);
+const [fieldErrors, setFieldErrors] = useState({});
 
 useEffect(() => {
     const fetchCategories = async () => {
@@ -61,17 +62,34 @@ const handleChange = (e) => {
     const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (
-        !formData.title ||
-        !formData.description ||
-        !formData.startingPrice ||
-        !formData.endTime ||
-        !formData.categoryId ||
-        !formData.image
-    ) {
-        setErrorMessage("Please fill in all fields.");
-        return;
-    }
+   setErrorMessage("");
+setFieldErrors({});
+const errors = {};
+
+const currentTime = new Date();
+const selectedEndTime = new Date(formData.endTime);
+
+if (!formData.title) errors.title = "Title is required.";
+if (!formData.description) errors.description = "Description is required.";
+if (!formData.categoryId) errors.categoryId = "Please select a category.";
+if (!formData.startingPrice) {
+    errors.startingPrice = "Starting price is required.";
+} else if (parseFloat(formData.startingPrice) < 100) {
+    errors.startingPrice = "Starting price must be at least 100 ETB.";
+}
+
+if (!formData.endTime) {
+    errors.endTime = "End time is required.";
+} else if (selectedEndTime <= currentTime) {
+    errors.endTime = "End time must be in the future.";
+}
+
+if (!formData.image) errors.image = "Image is required.";
+
+if (Object.keys(errors).length > 0) {
+    setFieldErrors(errors);
+    return;
+}
 
     const multipartData = new FormData();
     multipartData.append("title", formData.title);
@@ -121,7 +139,10 @@ const handleChange = (e) => {
                             onChange={handleChange} 
                             required 
                             className="w-full p-2 mb-4 border rounded"
+                            
                         />
+                        {fieldErrors.title && <p className="text-red-500 text-sm mt-1">{fieldErrors.title}</p>}
+
 
                         <label className="block font-semibold text-[#3b3024]">Category:</label>
 <select
@@ -138,6 +159,8 @@ const handleChange = (e) => {
         </option>
     ))}
 </select>
+{fieldErrors.categoryId && <p className="text-red-500 text-sm mt-1">{fieldErrors.categoryId}</p>}
+
 
 
 
@@ -149,6 +172,8 @@ const handleChange = (e) => {
                             required 
                             className="w-full p-2 mb-4 border rounded"
                         />
+                        {fieldErrors.description && <p className="text-red-500 text-sm mt-1">{fieldErrors.description}</p>}
+
 
                         <label className="block font-semibold text-[#3b3024] mt-2">Upload Image:</label>
                         <input 
@@ -162,6 +187,9 @@ const handleChange = (e) => {
                             <img src={URL.createObjectURL(formData.image)} alt="Preview" className="w-32 h-32 mt-2 rounded" />
                         )}
 
+                        {fieldErrors.image && <p className="text-red-500 text-sm mt-1">{fieldErrors.image}</p>}
+
+
                         <label className="block font-semibold text-[#3b3024]">Starting Price in ETB:</label>
                         <input 
                             type="number" 
@@ -171,6 +199,7 @@ const handleChange = (e) => {
                             required 
                             className="w-full p-2 mb-4 border rounded"
                         />
+                    {fieldErrors.startingPrice && <p className="text-red-500 text-sm mt-1">{fieldErrors.startingPrice}</p>}
 
                         <label className="block font-semibold text-[#3b3024]">End Time:</label>
                         <input 
@@ -181,6 +210,8 @@ const handleChange = (e) => {
                             required 
                             className="w-full p-2 mb-4 border rounded"
                         />
+                        {fieldErrors.endTime && <p className="text-red-500 text-sm mt-1">{fieldErrors.endTime}</p>}
+
 
                         <button 
                             type="submit" 

@@ -85,7 +85,7 @@ const markNotificationAsRead = async (notificationId) => {
             <header className="flex flex-wrap justify-between items-center bg-[#503e35] text-[#f8f4e3] py-4 px-8">
                 {/* Logo */}
                 <div className="flex items-center gap-3">
-                    <img src="images/Logo.jpg" alt="Vintage Auction Logo" className="w-12 h-12" />
+                    <img src="/images/Logo.jpg" alt="Vintage Auction Logo" className="w-12 h-12" />
                     <h1 className="text-2xl font-bold">Admin Dashboard</h1>
                 </div>
 

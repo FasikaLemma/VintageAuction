@@ -7,26 +7,13 @@ import Header from "../components/Header";
 const About = () => {
   const [isAdmin, setIsAdmin] = useState(null);
 
-  useEffect(() => {
-    // Read user data from localStorage
-    const userDataString = localStorage.getItem("user");
-    if (userDataString) {
-      try {
-        const userData = JSON.parse(userDataString);
-        if (userData.role) {
-          const role = userData.role.trim().toLowerCase();
-          setIsAdmin(role === "ADMIN");
-        } else {
-          setIsAdmin(false);
+   useEffect(() => {
+        const storedUser = localStorage.getItem("user");
+        if (storedUser) {
+            const parsedUser = JSON.parse(storedUser);
+            setIsAdmin(parsedUser.role === "ADMIN");
         }
-      } catch (error) {
-        console.error("Error parsing user data from localStorage:", error);
-        setIsAdmin(false);
-      }
-    } else {
-      setIsAdmin(false);
-    }
-  }, []);
+    }, []);
 
   if (isAdmin === null) {
     return (

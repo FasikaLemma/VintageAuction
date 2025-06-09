@@ -212,7 +212,7 @@ const unpaidAuctions = result.data.filter(
 
                 {!loading && auctions.length > 0 && (
                     <section className="py-12 text-center">
-                        <h2 className="text-2xl font-semibold text-[#8c6e4f] mb-8">Current Auctions</h2>
+                        <h2 className="text-2xl font-semibold text-[#8c6e4f] mb-8">Available Auctions</h2>
                         <div className="flex flex-col md:flex-row items-center justify-center gap-4 mb-6">
                                 <input
                                     type="text"

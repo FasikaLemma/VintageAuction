@@ -28,32 +28,34 @@ import SellItem from "./pages/SellItem";
 import Terms from "./pages/Terms";
 import UpdateAuction from "./pages/UpdateAuction";
 
-const token = localStorage.getItem("accessToken");
 
 const PrivateRoute = ({ element }) => {
   const { loading } = React.useContext(AuthContext);
+  const token = localStorage.getItem("accessToken"); // ← Move it here!
 
   if (loading) {
     return <Spinner />;
   }
 
-  return token ? element : <Navigate to="/" replace />;
+  return token ? element : <Navigate to="/login" replace />;
 };
 
+
 const DefaultRoute = () => {
-  const { loading } = React.useContext(AuthContext);
-  const user = JSON.parse(localStorage.getItem("user")); // parse user object
+  const { loading, user } = React.useContext(AuthContext);
 
   if (loading) {
     return <Spinner />;
   }
 
   if (user?.role === "ADMIN") {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/admin" replace />;
   }
 
   return <Navigate to="/dashboard" replace />;
 };
+
+
 
 
 
@@ -73,10 +75,11 @@ function App() {
           <Route path="/help" element={<Help />} />
           <Route path="/faqs" element={<Faqs />} />
           <Route path="/category/:categoryId" element={<Category />} />
+          <Route path="/dashboard" element={<Dashboard />} />
 
 
           {/* Protected Routes */}
-          <Route path="/dashboard" element={<PrivateRoute element={<Dashboard />} />} />
+          {/* <Route path="/dashboard" element={<PrivateRoute element={<Dashboard />} />} /> */}
           <Route path="/sell-item" element={<PrivateRoute element={<SellItem />} />} />
           <Route path="/checkout" element={<PrivateRoute element={<Checkout />} />} />
           <Route path="/order-confirmation" element={<PrivateRoute element={<OrderConfirmation />} />} />
