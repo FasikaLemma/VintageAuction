@@ -3,12 +3,10 @@ package com.auction.labProject.service;
 import com.auction.labProject.entity.Auction;
 import com.auction.labProject.entity.Bid;
 import com.auction.labProject.entity.User;
-import com.auction.labProject.entity.enums.PaymentStatus;
 import com.auction.labProject.repository.AuctionRepository;
 import com.auction.labProject.repository.BidRepository;
 import com.auction.labProject.repository.UserRepository;
 import com.auction.labProject.websocket.AuctionWebSocketController;
-import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import jakarta.transaction.Transactional;
@@ -84,24 +82,29 @@ public class BidService {
         Auction auction = auctionOpt.get();
         User user = userOpt.get();
 
-        Bid newBid = new Bid();
-        newBid.setAuction(auction);
-        newBid.setUser(user);
-        newBid.setAmount(BigDecimal.valueOf(amount));
-        newBid.setBidTime(Timestamp.valueOf(LocalDateTime.now()));
-
         if (auction.getEndTime() != null && auction.getEndTime().isBefore(LocalDateTime.now())) {
             throw new IllegalStateException("Cannot place bid. Auction has already ended.");
         }
+
+        BigDecimal currentHighest = getHighestBidForAuction(auctionId);
+        BigDecimal newBidAmount = BigDecimal.valueOf(amount);
+
+        if (currentHighest != null && newBidAmount.compareTo(currentHighest) <= 0) {
+            throw new IllegalArgumentException("Bid amount must be higher than the current highest bid.");
+        }
+
+        Bid newBid = new Bid();
+        newBid.setAuction(auction);
+        newBid.setUser(user);
+        newBid.setAmount(newBidAmount);
+        newBid.setBidTime(Timestamp.valueOf(LocalDateTime.now()));
         bidRepository.save(newBid);
 
-        BigDecimal highestBid = getHighestBidForAuction(auctionId);
-
-        auctionWebSocketController.sendHighestBidUpdate(auctionId, highestBid);
-
+        auctionWebSocketController.sendHighestBidUpdate(auctionId, newBidAmount);
 
         return "Bid placed successfully";
     }
+
 
     public BigDecimal getHighestBidForAuction(Integer auctionId) {
         return bidRepository.findHighestBidByAuctionId(auctionId);

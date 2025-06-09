@@ -26,7 +26,7 @@ public class ChapaPaymentService {
 
     private static final String CHAPA_API_URL = "https://api.chapa.co/v1/transaction/initialize";
 
-    @Value("${chapa.api.key}")  // Inject your secret key from application.properties
+    @Value("${chapa.api.key}")
     private String chapaSecretKey;
     private static final Logger logger = LoggerFactory.getLogger(ChapaPaymentService.class);
 
@@ -104,10 +104,10 @@ public class ChapaPaymentService {
                 phoneNumber = "+251" + phoneNumber;
             }
         } else {
-            phoneNumber = ""; // fallback
+            phoneNumber = "";
         }
 
-        // Prepare Chapa payload
+
         JSONObject paymentData = new JSONObject();
         paymentData.put("amount", dto.getAmount());
         paymentData.put("currency", "ETB");

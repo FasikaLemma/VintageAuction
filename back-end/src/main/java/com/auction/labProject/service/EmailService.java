@@ -32,5 +32,4 @@ public class EmailService {
             System.err.println("Failed to send email to " + toEmail + ": " + e.getMessage());
         }
     }
-
 }
