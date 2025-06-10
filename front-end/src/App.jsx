@@ -25,8 +25,10 @@ import Receipt from "./pages/Receipt";
 import { Register } from "./pages/Register";
 import ResetPassword from "./pages/ResetPassword";
 import SellItem from "./pages/SellItem";
+import SendVerificationCode from "./pages/SendVerificationCode";
 import Terms from "./pages/Terms";
 import UpdateAuction from "./pages/UpdateAuction";
+import VerifyCode from "./pages/VerifyCode";
 
 
 const PrivateRoute = ({ element }) => {
@@ -75,7 +77,9 @@ function App() {
           <Route path="/help" element={<Help />} />
           <Route path="/faqs" element={<Faqs />} />
           <Route path="/category/:categoryId" element={<Category />} />
-          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/dashboard" element={<Dashboard />} />          
+          <Route path="/register-send-code" element={<SendVerificationCode />} />
+          <Route path="/verify-code" element={<VerifyCode />} />
 
 
           {/* Protected Routes */}

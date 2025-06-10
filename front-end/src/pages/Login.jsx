@@ -82,7 +82,7 @@ const user = JSON.parse(localStorage.getItem("user"));
                 <p className="mt-5 text-black">
                     Do not have an account?{" "}
                     <button 
-                        onClick={() => navigate("/register")} 
+                        onClick={() => navigate("/register-send-code")} 
                         className="text-[#302316] font-bold hover:text-[#5e4c3a] hover:underline"
                     >
                         Sign Up Now

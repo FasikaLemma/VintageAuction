@@ -238,7 +238,7 @@ const unpaidAuctions = result.data.filter(
                                     <div className="p-6">
                                         <h3 className="text-lg font-bold text-[#8c6e4f] mb-2">{item.title}</h3>
                                         <p className="text-gray-700">{item.description}</p>
-                                        <div className="mt-4 text-[#8c6e4f] font-bold">{item.startingPrice} ETB</div>
+                                        <div className="mt-4 text-[#8c6e4f] font-bold">Starting Bid: {item.startingPrice} ETB</div>
                                         <p className="text-sm text-gray-500">Ends at: {new Date(item.endTime).toLocaleString()}</p>
                                         <button
                                             onClick={(e) => { e.stopPropagation(); handlePlaceBid(item.id); }}

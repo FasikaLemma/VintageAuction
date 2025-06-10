@@ -46,7 +46,7 @@ useEffect(() => {
 
 const markNotificationAsRead = async (notificationId) => {
   try {
-    setSwipingId(notificationId); // Trigger animation
+    setSwipingId(notificationId);
 
     await axios.patch(
       `http://localhost:8081/api/notifications/mark-as-read/${notificationId}`,
@@ -340,7 +340,7 @@ useEffect(() => {
       Login
     </button>
     <button
-      onClick={() => navigate("/register")}
+      onClick={() => navigate("/register-send-code")}
       className="bg-[#c8b48a] text-[#3b3024] px-4 py-2 rounded-full hover:bg-[#5e4c3a] hover:text-[#f8f4e3]"
     >
       Register

@@ -1,13 +1,20 @@
 import { Modal } from "antd";
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+
+
 export const Register = () => {
-  const navigate = useNavigate();
-  const [formData, setFormData] = useState({
+
+
+const location = useLocation();
+const navigate = useNavigate();
+
+
+    const [formData, setFormData] = useState({
     name: "",
     fname: "",
     lname: "",
-    email: "",
+    email: location.state?.email || "",
     password: "",
     confirmPassword: "",
     phone: "",
@@ -26,7 +33,7 @@ export const Register = () => {
 
   const handleChange = (e) => {
     const { name, value, type, checked, files } = e.target;
-
+if (name === "email") return;
     if (type === "file") {
       const file = files[0];
       setFormData({
@@ -54,7 +61,6 @@ export const Register = () => {
 
   const validate = () => {
     const errors = {};
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*]).{8,}$/;
     const nameRegex = /^[A-Za-z]+$/;
     const phoneRegex = /^(0\d{9}|\+[\d]{12})$/;
@@ -71,9 +77,6 @@ export const Register = () => {
       errors.name = "Username is required.";
     }
 
-    if (!emailRegex.test(formData.email)) {
-      errors.email = "Invalid email address.";
-    }
 
     if (!passwordRegex.test(formData.password)) {
       errors.password = "Password must be at least 8 characters and include uppercase, lowercase, number, and special character.";
@@ -116,43 +119,44 @@ export const Register = () => {
   };
 
   const handleSubmit = async (e) => {
-    e.preventDefault();
+  e.preventDefault();
 
-    if (!validate()) return;
+  if (!validate()) return;
 
-    try {
-      const formDataToSend = new FormData();
-      formDataToSend.append("firstName", formData.fname);
-      formDataToSend.append("lastName", formData.lname);
-      formDataToSend.append("username", formData.name);
-      formDataToSend.append("email", formData.email);
-      formDataToSend.append("password", formData.password);
-      formDataToSend.append("phone", formData.phone);
-      formDataToSend.append("dob", formData.dob);
-      formDataToSend.append("gender", formData.gender.toUpperCase());
-      formDataToSend.append("address", formData.address);
-      formDataToSend.append("agreeToTerms", formData.agreeToTerms);
+  try {
+    const formDataToSend = new FormData();
+    formDataToSend.append("firstName", formData.fname);
+    formDataToSend.append("lastName", formData.lname);
+    formDataToSend.append("username", formData.name);
+    formDataToSend.append("email", formData.email);
+    formDataToSend.append("password", formData.password);
+    formDataToSend.append("phone", formData.phone);
+    formDataToSend.append("dob", formData.dob);
+    formDataToSend.append("gender", formData.gender.toUpperCase());
+    formDataToSend.append("address", formData.address);
+    formDataToSend.append("agreeToTerms", formData.agreeToTerms);
 
-      if (formData.profilePicture) {
-        formDataToSend.append("profilePicture", formData.profilePicture);
-      }
-
-      const response = await fetch("http://localhost:8081/api/users/register", {
-        method: "POST",
-        body: formDataToSend,
-      });
-
-      const data = await response.json();
-      if (data.status === "success") {
-        setIsModalOpen(true);
-      } else {
-        showErrorModal(data?.error || "Registration failed.");
-      }
-    } catch (error) {
-      console.error("Registration error:", error);
-      showErrorModal("Something went wrong. Please try again.");
+    if (formData.profilePicture) {
+      formDataToSend.append("profilePicture", formData.profilePicture);
     }
-  };
+
+    const response = await fetch("http://localhost:8081/api/users/register", {
+      method: "POST",
+      body: formDataToSend,
+    });
+
+    const data = await response.json();
+
+    if (data.status === "success") {
+      setIsModalOpen(true);
+    } else {
+      showErrorModal(data?.message || "Registration failed.");
+    }
+  } catch (error) {
+    console.error("Registration error:", error);
+    showErrorModal("Something went wrong. Please try again.");
+  }
+};
 
   const ErrorMsg = ({ msg }) => (
     <p className="text-red-500 text-sm mt-1">{msg}</p>
@@ -194,8 +198,7 @@ export const Register = () => {
             {formErrors.name && <ErrorMsg msg={formErrors.name} />}
 
             <label>Email:</label>
-            <input type="email" name="email" value={formData.email} onChange={handleChange} className="p-3 rounded-full" />
-            {formErrors.email && <ErrorMsg msg={formErrors.email} />}
+            <input type="email" name="email" value={formData.email} readOnly className="p-3 rounded-full bg-gray-200 cursor-not-allowed" />
 
             <label>Password:</label>
             <input type="password" name="password" value={formData.password} onChange={handleChange} className="p-3 rounded-full" />
