@@ -22,17 +22,16 @@ public class JwtTokenUtil {
     private String secret;
 
     @Value("${jwt.access.expiration}")
-    private Long accessTokenExpiration;  // in seconds
+    private Long accessTokenExpiration;
 
     @Value("${jwt.refresh.expiration}")
-    private Long refreshTokenExpiration; // in seconds
+    private Long refreshTokenExpiration;
 
     private Key getSigningKey() {
         byte[] keyBytes = Decoders.BASE64.decode(secret);
         return Keys.hmacShaKeyFor(keyBytes);
     }
 
-    // Generate access token with user details
     public String generateAccessToken(User user) {
         Map<String, Object> claims = new HashMap<>();
         claims.put("role", user.getRole());
@@ -40,7 +39,6 @@ public class JwtTokenUtil {
         return buildToken(claims, user.getEmail(), accessTokenExpiration);
     }
 
-    // Generate refresh token
     public String generateRefreshToken(User user) {
         return buildToken(new HashMap<>(), user.getEmail(), refreshTokenExpiration);
     }

@@ -33,4 +33,10 @@ public class EmailService {
         }
     }
 
+    public void sendVerificationCode(String toEmail, String code) {
+        String subject = "Email Verification Code";
+        String body = "Your verification code is: " + code + "\n\nNote: This code is valid for 5 minutes.";
+        sendEmail(toEmail, subject, body);
+    }
+
 }

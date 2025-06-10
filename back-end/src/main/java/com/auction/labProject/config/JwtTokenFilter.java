@@ -1,6 +1,5 @@
 package com.auction.labProject.config;
 
-import com.auction.labProject.entity.User;
 import com.auction.labProject.repository.UserRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -18,7 +17,6 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 import java.util.Collections;
 import java.util.List;
-import java.util.Optional;
 
 @Slf4j
 @Component
@@ -72,6 +70,19 @@ public class JwtTokenFilter extends OncePerRequestFilter {
         userRepository.findByEmail(email)
                 .ifPresentOrElse(user -> {
                     log.info("User found in DB: {}", user.getEmail());
+
+                    // Restrict admin from accessing buyer-only endpoints
+                    if (user.getRole().name().equals("ADMIN") &&
+                            (request.getServletPath().equals("/api/bids/user") ||
+                                    request.getServletPath().equals("/api/bids/place") ||
+                                    request.getServletPath().equals("/api/payment/initialize") ||
+                                    request.getServletPath().equals("/api/payment/verify") ||
+                                    request.getServletPath().matches("/api/transactions/\\d+"))
+                    ) {
+                        log.warn("Admin access denied for path: {}", request.getServletPath());
+                        return;
+                    }
+
                     List<GrantedAuthority> authorities = Collections.singletonList(
                             new SimpleGrantedAuthority("ROLE_" + user.getRole().name())
                     );
@@ -110,10 +121,20 @@ public class JwtTokenFilter extends OncePerRequestFilter {
         if ("/api/auctions".equals(path) && method.equalsIgnoreCase("GET")) return true;
         if ("/api/password-resets".equals(path) && method.equalsIgnoreCase("GET")) return true;
         if ("/api/faqs".equals(path) && method.equalsIgnoreCase("GET")) return true;
-
         if ("/api/auth/request-reset".equals(path) && method.equalsIgnoreCase("GET")) return true;
+        if ("/api/verification/verify".equals(path) && method.equalsIgnoreCase("POST")) return true;
+        if ("/api/verification/send-code".equals(path) && method.equalsIgnoreCase("POST")) return true;
 
+        // Buyer-only endpoints
+        if ("/api/bids/user".equals(path) && method.equalsIgnoreCase("GET")) return false;
+        if ("/api/bids/place".equals(path) && method.equalsIgnoreCase("POST")) return false;
+        if ("/api/payment/initialize".equals(path) && method.equalsIgnoreCase("POST")) return false;
+        if ("/api/payment/verify".equals(path) && method.equalsIgnoreCase("GET")) return false;
+        if (path.matches("/api/transactions/\\d+") && method.equalsIgnoreCase("GET")) return false;
+
+        // Allow public static assets
         if (path.startsWith("/images/")) return true;
+
         return false;
     }
 }

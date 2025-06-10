@@ -1,13 +1,9 @@
-import React from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
 const OrderConfirmation = () => {
     const navigate = useNavigate();
-    const location = useLocation();
-
-    const { receiptData } = location.state || {};
-
-    const transactionId = receiptData?.transaction_id;
+   const searchParams = new URLSearchParams(location.search);
+const transactionId = searchParams.get("transaction_id") || location.state?.receiptData?.transaction_id;
 
     return (
         <div className="flex flex-col items-center justify-center min-h-screen bg-gradient-to-b from-[#4e3629] to-[#d2b48c] py-12">
@@ -24,12 +20,15 @@ const OrderConfirmation = () => {
                 <p className="text-white mb-4">You will receive an email with further details on shipping and auction completion.</p>
 
                 {transactionId && (
-                    <button
-                        onClick={() => navigate(`/receipt?transaction_id=${transactionId}`)}
-                        className="w-full p-3 bg-[#4e3629] hover:bg-[#67494d] text-white rounded-full font-bold cursor-pointer shadow-lg mb-4"
+                   <button
+                onClick={() => {
+                    navigate(`/receipt?transaction_id=${transactionId}`);
+                }}
+                    className="w-full p-3 bg-[#4e3629] hover:bg-[#67494d] text-white rounded-full font-bold cursor-pointer shadow-lg mb-4"
                     >
-                        View Receipt
+                    View Receipt
                     </button>
+
                 )}
 
                 <button

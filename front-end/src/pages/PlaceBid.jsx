@@ -40,10 +40,12 @@ const fetchHighestBid = async (auctionId) => {
     const data = await response.json();
 
     if (data.status === "success" && data.highest_bid != null) {
-      setHighestBid(Number(data.highest_bid));
-    } else {
-      setHighestBid(Number(item.starting_price));
-    }
+  const maxBid = Math.max(Number(item.startingPrice), Number(data.highest_bid));
+  setHighestBid(maxBid);
+} else {
+  setHighestBid(Number(item.startingPrice));
+}
+
   } catch (error) {
     console.error("Error fetching highest bid:", error);
     setHighestBid(Number(item.starting_price));
@@ -61,12 +63,13 @@ const fetchAuctionTime = async (auctionId) => {
     const data = await response.json();
 
     if (data.status === "success") {
-      const { time_left, highest_bid } = data.data;
-      setTimeLeft(Number(time_left));
-      
-      // Set highest bid if not yet set or more recent than current
-      setHighestBid((prev) => Math.max(prev ?? 0, Number(highest_bid)));
-    } else {
+  const { time_left, highest_bid } = data.data;
+  setTimeLeft(Number(time_left));
+
+  const maxBid = Math.max(Number(item.startingPrice), Number(highest_bid));
+  setHighestBid((prev) => Math.max(prev ?? 0, maxBid));
+}
+ else {
       setTimeLeft(0);
     }
   } catch (error) {
@@ -104,9 +107,8 @@ const fetchAuctionTime = async (auctionId) => {
 };
 
 useEffect(() => {
-  if (!token) return; // don't connect without token
+  if (!token) return; 
 
-  // Append token as query param
   const socket = new SockJS(`http://localhost:8081/ws-auction?token=${token}`);
 
   const stompClient = new Client({

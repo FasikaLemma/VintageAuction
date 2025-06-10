@@ -56,7 +56,7 @@ const PaymentVerification = () => {
                 setPaymentData(receiptData);
 
                 setTimeout(() => {
-                    navigate("/order-confirmation", { state: { receiptData } });
+                navigate(`/order-confirmation?transaction_id=${transactionId}`);
                 }, 3000);
             } else {
                 setMessage("Payment verification failed. Please try again.");

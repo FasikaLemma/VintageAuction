@@ -85,7 +85,7 @@ const markNotificationAsRead = async (notificationId) => {
             <header className="flex flex-wrap justify-between items-center bg-[#503e35] text-[#f8f4e3] py-4 px-8">
                 {/* Logo */}
                 <div className="flex items-center gap-3">
-                    <img src="images/Logo.jpg" alt="Vintage Auction Logo" className="w-12 h-12" />
+                    <img src="/images/Logo.jpg" alt="Vintage Auction Logo" className="w-12 h-12" />
                     <h1 className="text-2xl font-bold">Admin Dashboard</h1>
                 </div>
 
@@ -177,7 +177,9 @@ const markNotificationAsRead = async (notificationId) => {
       {notifications.length === 0 ? (
         <div className="px-4 py-2">No notifications</div>
       ) : (
-        notifications.map((notif) => (
+[...notifications]
+  .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+  .map((notif) => (
          <div
   key={notif.id}
   className={`flex justify-between items-start px-4 py-2 hover:bg-gray-100 cursor-pointer transition-all duration-200 ${

@@ -253,7 +253,6 @@ public class AuctionService {
         return auction;
     }
 
-    @Cacheable(value = "auctionDetails", key = "#auctionId")
     public Map<String, Object> getAuctionEndTimeAndTimeLeft(Integer auctionId) {
         List<Object[]> results = auctionRepository.findAuctionTimeAndHighestBid(auctionId);
 

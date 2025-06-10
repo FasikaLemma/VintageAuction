@@ -15,23 +15,18 @@ const Auctions = () => {
   const [showModal, setShowModal] = useState(false);
   const [selectedAuction, setSelectedAuction] = useState(null);
 
-  // Remove the old error state since we now use modal for errors
-  // const [error, setError] = useState(null);
-
   const accessToken = localStorage.getItem("accessToken");
 
-  // Show error modal helper
   const showErrorModal = (title, content) => {
     Modal.error({
       title,
       content,
       onOk() {
-        // optional callback on OK click
+        
       },
     });
   };
 
-  // Fetch all auctions
   const fetchAuctions = async () => {
     try {
       const response = await fetch("http://localhost:8081/api/auctions/all", {
@@ -56,7 +51,6 @@ const Auctions = () => {
     }
   };
 
-  // Fetch all categories
   useEffect(() => {
     const fetchCategories = async () => {
       try {
@@ -83,7 +77,6 @@ const Auctions = () => {
     fetchAuctions();
   }, []);
 
-  // Delete auction
   const confirmDelete = (auction) => {
     setSelectedAuction(auction);
     setShowModal(true);
@@ -117,7 +110,6 @@ const Auctions = () => {
     }
   };
 
-  // Filter auctions
   const filteredAuctions = auctionList.filter((auction) => {
     const categoryMatch =
       category === "All" || auction.categoryName.toLowerCase() === category.toLowerCase();

@@ -14,9 +14,7 @@ public class JwtHandshakeInterceptor implements HandshakeInterceptor {
                                    ServerHttpResponse response,
                                    WebSocketHandler wsHandler,
                                    Map<String, Object> attributes) throws Exception {
-        // Example: get token from query param or header
-        // Parse and validate JWT, then store user info in attributes or SecurityContext
-        return true; // allow handshake
+        return true;
     }
 
     @Override

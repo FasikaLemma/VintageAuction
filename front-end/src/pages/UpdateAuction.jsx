@@ -22,6 +22,7 @@ const UpdateAuction = () => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [successMessage, setSuccessMessage] = useState("");
+const [fieldErrors, setFieldErrors] = useState({});
 
     useEffect(() => {
         const fetchAuction = async () => {
@@ -89,12 +90,26 @@ const UpdateAuction = () => {
     const handleSubmit = async (e) => {
         e.preventDefault();
         setError(null);
-        setSuccessMessage("");
+setSuccessMessage("");
+setFieldErrors({}); 
 
-        if (auction.endTime < originalAuction.endTime) {
-            setError("End time cannot be earlier than the current auction end time.");
-            return;
-        }
+const errors = {};
+const now = new Date();
+const selectedEndTime = new Date(auction.endTime);
+
+// if (selectedEndTime <= now) {
+//     errors.endTime = "End time must be in the future.";
+// }
+
+if (parseFloat(auction.startingPrice) < 100) {
+    errors.startingPrice = "Starting price must be at least 100 ETB.";
+}
+
+if (Object.keys(errors).length > 0) {
+    setFieldErrors(errors);
+    return;
+}
+
 
         try {
             const updateData = {
@@ -202,7 +217,7 @@ const UpdateAuction = () => {
                             </div>
 
                             <div>
-                                <label className="block font-semibold">Starting Price</label>
+                               <label className="block font-semibold">Starting Price</label>
                                 <input
                                     type="number"
                                     name="startingPrice"
@@ -211,19 +226,27 @@ const UpdateAuction = () => {
                                     required
                                     className="w-full border px-4 py-2 rounded shadow"
                                 />
+                                {fieldErrors.startingPrice && (
+                                    <p className="text-red-500 text-sm mt-1">{fieldErrors.startingPrice}</p>
+                                )}
+
                             </div>
 
                             <div>
                                 <label className="block font-semibold">End Time</label>
-                                <input
-                                    type="datetime-local"
-                                    name="endTime"
-                                    value={auction.endTime}
-                                    onChange={handleChange}
-                                    min={originalAuction?.endTime}
-                                    required
-                                    className="w-full border px-4 py-2 rounded shadow"
-                                />
+                            <input
+                                type="datetime-local"
+                                name="endTime"
+                                value={auction.endTime}
+                                onChange={handleChange}
+                                min={originalAuction?.endTime}
+                                required
+                                className="w-full border px-4 py-2 rounded shadow"
+                            />
+                            {fieldErrors.endTime && (
+                                <p className="text-red-500 text-sm mt-1">{fieldErrors.endTime}</p>
+                            )}
+
                             </div>
 
                             {successMessage && (

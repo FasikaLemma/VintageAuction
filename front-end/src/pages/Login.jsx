@@ -8,6 +8,8 @@ export const Login = () => {
 const [identifier, setIdentifier] = useState("");
     const [password, setPassword] = useState("");
     const [error, setError] = useState("");
+        const [isAdmin, setIsAdmin] = useState(false);
+
 
 const handleLogin = async (e) => {
   e.preventDefault();
@@ -21,6 +23,8 @@ const success = await login({ identifier, password }, setError);
 
 };
 
+const user = JSON.parse(localStorage.getItem("user")); 
+
     return (
         <div className="flex flex-col justify-center items-center h-screen bg-gradient-to-b from-[#4e3629] to-[#d2b48c] overflow-hidden">
             {/* Header Section */}
@@ -28,9 +32,10 @@ const success = await login({ identifier, password }, setError);
                 <nav className="flex justify-between items-center px-12 max-w-5xl mx-auto">
                     <div className="text-white text-2xl font-bold">Vintage Auction</div>
                     <ul className="flex space-x-5 text-white font-bold text-lg">
-                        <Link to="/" className="hover:text-[#d2b48c]">Home</Link>
-                        {/* <li><a href="/dashboard" className="hover:text-[#d2b48c]">Dashboard</a></li> */}
-                    </ul>
+            {user?.role !== "ADMIN" && (
+              <Link to="/" className="hover:text-[#d2b48c]">Home</Link>
+            )}
+          </ul>
                 </nav>
             </header>
 
@@ -77,7 +82,7 @@ const success = await login({ identifier, password }, setError);
                 <p className="mt-5 text-black">
                     Do not have an account?{" "}
                     <button 
-                        onClick={() => navigate("/register")} 
+                        onClick={() => navigate("/register-send-code")} 
                         className="text-[#302316] font-bold hover:text-[#5e4c3a] hover:underline"
                     >
                         Sign Up Now

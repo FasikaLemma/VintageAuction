@@ -25,26 +25,48 @@ import Receipt from "./pages/Receipt";
 import { Register } from "./pages/Register";
 import ResetPassword from "./pages/ResetPassword";
 import SellItem from "./pages/SellItem";
+import SendVerificationCode from "./pages/SendVerificationCode";
 import Terms from "./pages/Terms";
 import UpdateAuction from "./pages/UpdateAuction";
+import VerifyCode from "./pages/VerifyCode";
+
 
 const PrivateRoute = ({ element }) => {
   const { loading } = React.useContext(AuthContext);
-const token = localStorage.getItem("accessToken");
+  const token = localStorage.getItem("accessToken"); // ← Move it here!
 
   if (loading) {
     return <Spinner />;
   }
 
-  return token ? element : <Navigate to="/" replace />;
+  return token ? element : <Navigate to="/login" replace />;
 };
+
+
+const DefaultRoute = () => {
+  const { loading, user } = React.useContext(AuthContext);
+
+  if (loading) {
+    return <Spinner />;
+  }
+
+  if (user?.role === "ADMIN") {
+    return <Navigate to="/admin" replace />;
+  }
+
+  return <Navigate to="/dashboard" replace />;
+};
+
+
+
+
 
 function App() {
   return (
     <AuthProvider>
         <Routes>
           {/* Public Routes */}
-          <Route path="/" element={<Dashboard />} />
+          <Route path="/" element={<DefaultRoute />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/terms" element={<Terms />} />
@@ -55,10 +77,13 @@ function App() {
           <Route path="/help" element={<Help />} />
           <Route path="/faqs" element={<Faqs />} />
           <Route path="/category/:categoryId" element={<Category />} />
+          <Route path="/dashboard" element={<Dashboard />} />          
+          <Route path="/register-send-code" element={<SendVerificationCode />} />
+          <Route path="/verify-code" element={<VerifyCode />} />
 
 
           {/* Protected Routes */}
-          <Route path="/dashboard" element={<PrivateRoute element={<Dashboard />} />} />
+          {/* <Route path="/dashboard" element={<PrivateRoute element={<Dashboard />} />} /> */}
           <Route path="/sell-item" element={<PrivateRoute element={<SellItem />} />} />
           <Route path="/checkout" element={<PrivateRoute element={<Checkout />} />} />
           <Route path="/order-confirmation" element={<PrivateRoute element={<OrderConfirmation />} />} />

@@ -11,8 +11,11 @@ const Category = () => {
     const navigate = useNavigate();
     const [auctions, setAuctions] = useState([]);
     const [authError, setAuthError] = useState(false);
+    const [searchTerm, setSearchTerm] = useState("");
+    const [maxPrice, setMaxPrice] = useState("");
+    const [categoryName, setCategoryName] = useState("");
 
-    useEffect(() => {
+    // 🟢 Moved outside useEffect so it's accessible globally within the component
     const fetchAuctionsByCategory = async () => {
         try {
             const res = await fetch(`http://localhost:8081/api/auctions/category/${categoryId}`);
@@ -25,8 +28,32 @@ const Category = () => {
         }
     };
 
-    if (categoryId) fetchAuctionsByCategory();
-}, [categoryId]);
+    const fetchCategoryName = async () => {
+    try {
+        const res = await fetch(`http://localhost:8081/api/categories`);
+        if (!res.ok) throw new Error("Failed to fetch categories");
+        const data = await res.json();
+
+        // Find the category by ID (make sure both are numbers)
+        const category = data.find(cat => cat.id === parseInt(categoryId));
+        if (category) {
+            setCategoryName(category.name);
+        } else {
+            setCategoryName("Unknown Category");
+        }
+    } catch (err) {
+        console.error("Error fetching category name:", err);
+        setCategoryName("Unknown Category");
+    }
+};
+
+
+    useEffect(() => {
+        if (categoryId) {
+            fetchAuctionsByCategory();
+            fetchCategoryName();
+        }
+    }, [categoryId]);
 
     const handlePlaceBid = (itemId) => {
         if (!user) {
@@ -36,42 +63,70 @@ const Category = () => {
         navigate(`/place-bid?item=${itemId}`, { state: { items: auctions } });
     };
 
+    const filteredAuctions = auctions.filter((item) => {
+        const matchesSearch = item.title.toLowerCase().includes(searchTerm.toLowerCase());
+        const matchesPrice = maxPrice === "" || parseFloat(item.startingPrice) <= parseFloat(maxPrice);
+        return matchesSearch && matchesPrice;
+    });
+
     return (
         <div className="min-h-screen flex flex-col bg-white">
             <Header />
             <Banner />
 
             <main className="flex-grow py-12 px-4 text-center">
-                <h2 className="text-2xl font-semibold text-[#8c6e4f] mb-8">Auctions</h2>
+                <h2 className="text-2xl font-semibold text-[#8c6e4f] mb-8">
+                    {categoryName ? `${categoryName} Auctions` : "Auctions"}
+                </h2>
+
+                {/* Search and Filter Inputs */}
+                <div className="flex flex-col md:flex-row items-center justify-center gap-4 mb-8">
+                    <input
+                        type="text"
+                        placeholder="Search by title..."
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        className="border border-gray-300 rounded px-4 py-2 w-64"
+                    />
+                    <input
+                        type="number"
+                        placeholder="Max Price (ETB)"
+                        value={maxPrice}
+                        onChange={(e) => setMaxPrice(e.target.value)}
+                        className="border border-gray-300 rounded px-4 py-2 w-64"
+                    />
+                </div>
+
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {auctions.length > 0 ? (
-                        auctions.map((item) => (
-    <div key={item.id} className="bg-white shadow-lg rounded-lg overflow-hidden border border-gray-200">
-        {item.image ? (
-            <img
-                src={item.image}
-                alt={item.title}
-                className="w-full h-64 object-cover"
-            />
-        ) : (
-            <div className="w-full h-64 flex items-center justify-center bg-gray-100 text-gray-500">
-                No Image Available
-            </div>
-        )}
-        <div className="p-4">
-            <h3 className="text-xl font-semibold text-[#8c6e4f]">{item.title}</h3>
-            <p className="text-gray-700 mt-2">{item.description}</p>
-            <p className="text-lg font-bold mt-3">Price: {item.startingPrice} ETB</p>
-            <p className="text-sm text-gray-600">Ends: {new Date(item.endTime).toLocaleString()}</p>
-            <button
-                onClick={() => handlePlaceBid(item.id)}
-                className="mt-4 bg-[#8c6e4f] text-white px-4 py-2 rounded hover:bg-[#5e4c3a]"
-            >
-                Place Bid
-            </button>
-        </div>
-    </div>
-))                    ) : (
+                    {filteredAuctions.length > 0 ? (
+                        filteredAuctions.map((item) => (
+                            <div key={item.id} className="bg-white shadow-lg rounded-lg overflow-hidden border border-gray-200">
+                                {item.image ? (
+                                    <img
+                                        src={`http://localhost:8081${item.image}`}
+                                        alt={item.title}
+                                        className="w-full h-64 object-cover"
+                                    />
+                                ) : (
+                                    <div className="w-full h-64 flex items-center justify-center bg-gray-100 text-gray-500">
+                                        No Image Available
+                                    </div>
+                                )}
+                                <div className="p-4">
+                                    <h3 className="text-xl font-semibold text-[#8c6e4f]">{item.title}</h3>
+                                    <p className="text-gray-700 mt-2">{item.description}</p>
+                                    <p className="text-lg font-bold mt-3">Price: {item.startingPrice} ETB</p>
+                                    <p className="text-sm text-gray-600">Ends: {new Date(item.endTime).toLocaleString()}</p>
+                                    <button
+                                        onClick={() => handlePlaceBid(item.id)}
+                                        className="mt-4 bg-[#8c6e4f] text-white px-4 py-2 rounded hover:bg-[#5e4c3a]"
+                                    >
+                                        Place Bid
+                                    </button>
+                                </div>
+                            </div>
+                        ))
+                    ) : (
                         <p className="text-gray-600 col-span-full">No auctions found for this category.</p>
                     )}
                 </div>

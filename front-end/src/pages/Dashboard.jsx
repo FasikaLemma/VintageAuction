@@ -179,7 +179,7 @@ const unpaidAuctions = result.data.filter(
         >
           <div>
             <h3 className="text-xl font-bold text-white">{auction.title}</h3>
-            <p className="text-white">Winning Bid: ${auction.winningBid}</p>
+            <p className="text-white">Winning Bid: {auction.winningBid} ETB</p>
             <p className="text-yellow-400 text-sm">
               Payment: {auction.paymentStatus ?? "PENDING"}
             </p>
@@ -197,7 +197,7 @@ const unpaidAuctions = result.data.filter(
     {selectedBids.length > 0 && (
       <div className="text-center mt-6">
         <p className="text-lg font-semibold text-[#3b3024] mb-2">
-          Total Amount: ${totalAmount.toFixed(2)}
+          Total Amount: {totalAmount.toFixed(2)} ETB
         </p>
         <button
           onClick={handleBulkPayment}
@@ -212,7 +212,7 @@ const unpaidAuctions = result.data.filter(
 
                 {!loading && auctions.length > 0 && (
                     <section className="py-12 text-center">
-                        <h2 className="text-2xl font-semibold text-[#8c6e4f] mb-8">Current Auctions</h2>
+                        <h2 className="text-2xl font-semibold text-[#8c6e4f] mb-8">Available Auctions</h2>
                         <div className="flex flex-col md:flex-row items-center justify-center gap-4 mb-6">
                                 <input
                                     type="text"
@@ -238,7 +238,7 @@ const unpaidAuctions = result.data.filter(
                                     <div className="p-6">
                                         <h3 className="text-lg font-bold text-[#8c6e4f] mb-2">{item.title}</h3>
                                         <p className="text-gray-700">{item.description}</p>
-                                        <div className="mt-4 text-[#8c6e4f] font-bold">{item.startingPrice} ETB</div>
+                                        <div className="mt-4 text-[#8c6e4f] font-bold">Starting Bid: {item.startingPrice} ETB</div>
                                         <p className="text-sm text-gray-500">Ends at: {new Date(item.endTime).toLocaleString()}</p>
                                         <button
                                             onClick={(e) => { e.stopPropagation(); handlePlaceBid(item.id); }}
