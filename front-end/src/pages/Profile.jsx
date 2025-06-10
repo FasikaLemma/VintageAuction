@@ -1,3 +1,4 @@
+import { Modal } from 'antd';
 import { useEffect, useState } from "react";
 import { FaUser } from "react-icons/fa";
 import AdminHeader from "../components/AdminHeader";
@@ -23,6 +24,10 @@ const Profile = () => {
     const accessToken = localStorage.getItem("accessToken");
     const [isAdmin, setIsAdmin] = useState(null);
     const [previewImage, setPreviewImage] = useState("");
+    const nameRegex = /^[A-Za-z]+$/;
+    const phoneRegex = /^(0\d{9}|\+[\d]{12})$/;
+
+    const [errors, setErrors] = useState({});
 
     useEffect(() => {
         const userDataString = localStorage.getItem("user");
@@ -78,84 +83,152 @@ const Profile = () => {
     }, []);
 
     const handleChange = (e) => {
-        const { name, value } = e.target;
-        setProfile({ ...profile, [name]: value });
-    };
+    const { name, value } = e.target;
+    setProfile((prev) => ({ ...prev, [name]: value }));
+
+    // Live field-specific validation
+    setErrors((prevErrors) => {
+        const updatedErrors = { ...prevErrors };
+
+        if (name === "firstName" && nameRegex.test(value)) {
+            delete updatedErrors.firstName;
+        }
+
+        if (name === "lastName" && nameRegex.test(value)) {
+            delete updatedErrors.lastName;
+        }
+
+        if (name === "username" && value.trim() !== "") {
+            delete updatedErrors.username;
+        }
+
+        if (name === "phone" && (value === "" || phoneRegex.test(value))) {
+            delete updatedErrors.phone;
+        }
+
+        return updatedErrors;
+    });
+};
+
 
     const hasChanges = () => {
         return JSON.stringify(profile) !== JSON.stringify(originalProfile) || selectedFile;
     };
 
     const handleUpdate = async () => {
-        if (!hasChanges()) return;
+    if (!hasChanges()) return;
 
-        setIsUpdating(true);
-        setErrorMessage(null);
-        setSuccessMessage(null);
+    const validationErrors = {};
 
-        try {
-            const profilePayload = {
-                username: profile.username,
-                firstName: profile.firstName,
-                lastName: profile.lastName,
-                email: profile.email,
-                phone: profile.phone,
-                address: profile.address,
-            };
+    if (!profile.firstName || !nameRegex.test(profile.firstName)) {
+        validationErrors.firstName = "First name must contain only letters.";
+    }
 
-            const responseProfile = await fetch("http://localhost:8081/api/users/profile", {
+    if (!profile.lastName || !nameRegex.test(profile.lastName)) {
+        validationErrors.lastName = "Last name must contain only letters.";
+    }
+
+    if (!profile.username.trim()) {
+        validationErrors.username = "Username is required.";
+    }
+
+    if (profile.phone && !phoneRegex.test(profile.phone)) {
+        validationErrors.phone = "Phone number must start with 0 or + and be valid.";
+    }
+
+    if (Object.keys(validationErrors).length > 0) {
+        setErrors(validationErrors);
+        return;
+    }
+
+    setErrors({});
+    setIsUpdating(true);
+    setErrorMessage(null);
+    setSuccessMessage(null);
+
+    try {
+        const profilePayload = {
+            username: profile.username,
+            firstName: profile.firstName,
+            lastName: profile.lastName,
+            email: profile.email,
+            phone: profile.phone,
+            address: profile.address,
+        };
+
+        const responseProfile = await fetch("http://localhost:8081/api/users/profile", {
+            method: "PATCH",
+            headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${accessToken}`,
+            },
+            body: JSON.stringify(profilePayload),
+        });
+
+        const dataProfile = await responseProfile.json();
+
+        if (!responseProfile.ok || dataProfile.status !== "success") {
+            if (
+                dataProfile.status === "error" &&
+                dataProfile.data?.errorType === "IllegalArgumentException"
+            ) {
+                Modal.error({
+                    title: "Update Failed",
+                    content: dataProfile.data.exceptionMessage || "An unexpected error occurred",
+                });
+            } else {
+                Modal.error({
+                    title: "Update Failed",
+                    content: dataProfile.message || "An unexpected error occurred",
+                });
+            }
+
+            setIsUpdating(false);
+            return;
+        }
+
+        if (selectedFile) {
+            const formData = new FormData();
+            formData.append("profile_picture", selectedFile);
+
+            const responsePicture = await fetch("http://localhost:8081/api/users/profile/picture", {
                 method: "PATCH",
                 headers: {
-                    "Content-Type": "application/json",
                     Authorization: `Bearer ${accessToken}`,
                 },
-                body: JSON.stringify(profilePayload),
+                body: formData,
             });
 
-            const dataProfile = await responseProfile.json();
+            const dataPicture = await responsePicture.json();
 
-            if (!responseProfile.ok || dataProfile.status !== "success") {
-                setErrorMessage(dataProfile.message || "Failed to update profile info");
+            if (!responsePicture.ok || dataPicture.status !== "success") {
+                Modal.error({
+                    title: "Picture Update Failed",
+                    content: dataPicture.message || "Failed to update profile picture",
+                });
+
                 setIsUpdating(false);
                 return;
             }
 
-            if (selectedFile) {
-                const formData = new FormData();
-                formData.append("profile_picture", selectedFile);
-
-                const responsePicture = await fetch("http://localhost:8081/api/users/profile/picture", {
-                    method: "PATCH",
-                    headers: {
-                        Authorization: `Bearer ${accessToken}`,
-                    },
-                    body: formData,
-                });
-
-                const dataPicture = await responsePicture.json();
-
-                if (!responsePicture.ok || dataPicture.status !== "success") {
-                    setErrorMessage(dataPicture.message || "Failed to update profile picture");
-                    setIsUpdating(false);
-                    return;
-                }
-
-                if (dataPicture.profile_picture) {
-                    setProfile((prev) => ({ ...prev, profile_picture: dataPicture.profile_picture }));
-                }
+            if (dataPicture.profile_picture) {
+                setProfile((prev) => ({ ...prev, profile_picture: dataPicture.profile_picture }));
             }
-
-            setOriginalProfile(JSON.parse(JSON.stringify(profile)));
-            setSuccessMessage("Profile updated successfully!");
-            setSelectedFile(null);
-
-        } catch (error) {
-            console.error("Error updating profile:", error);
-            setErrorMessage("Error updating profile.");
-        } finally {
-            setIsUpdating(false);
         }
-    };
+
+        setOriginalProfile(JSON.parse(JSON.stringify(profile)));
+        setSuccessMessage("Profile updated successfully!");
+        setSelectedFile(null);
+    } catch (error) {
+        console.error("Error updating profile:", error);
+        Modal.error({
+            title: "Network Error",
+            content: "Something went wrong. Please try again later.",
+        });
+    } finally {
+        setIsUpdating(false);
+    }
+};
 
     useEffect(() => {
         return () => {
@@ -233,6 +306,9 @@ const Profile = () => {
                                 onChange={handleChange}
                                 className="border border-gray-300 px-4 py-3 rounded-lg w-full focus:ring-2 focus:ring-[#8c6e4f] focus:outline-none"
                             />
+                            {errors.username && (
+        <p className="text-red-600 text-sm mt-1">{errors.username}</p>
+    )}
                         </div>
 
                         <div className="col-span-2">
@@ -244,6 +320,9 @@ const Profile = () => {
                                 onChange={handleChange}
                                 className="border border-gray-300 px-4 py-3 rounded-lg w-full focus:ring-2 focus:ring-[#8c6e4f] focus:outline-none"
                             />
+                            {errors.firstName && (
+        <p className="text-red-600 text-sm mt-1">{errors.firstName}</p>
+    )}
                         </div>
 
                         <div className="col-span-2">
@@ -255,6 +334,9 @@ const Profile = () => {
                                 onChange={handleChange}
                                 className="border border-gray-300 px-4 py-3 rounded-lg w-full focus:ring-2 focus:ring-[#8c6e4f] focus:outline-none"
                             />
+                            {errors.lastName && (
+        <p className="text-red-600 text-sm mt-1">{errors.lastName}</p>
+    )}
                         </div>
 
                         <div className="col-span-2">
@@ -263,10 +345,11 @@ const Profile = () => {
                                 type="text"
                                 name="email"
                                 value={profile.email}
-                                onChange={handleChange}
-                                className="border border-gray-300 px-4 py-3 rounded-lg w-full focus:ring-2 focus:ring-[#8c6e4f] focus:outline-none"
+                                readOnly
+                                className="border border-gray-200 px-4 py-3 rounded-lg w-full bg-gray-100 text-gray-500 cursor-not-allowed focus:outline-none"
                             />
                         </div>
+
 
                         <div className="col-span-2">
                             <label className="block text-gray-700 font-semibold mb-1">Phone Number</label>
@@ -277,6 +360,9 @@ const Profile = () => {
                                 onChange={handleChange}
                                 className="border border-gray-300 px-4 py-3 rounded-lg w-full focus:ring-2 focus:ring-[#8c6e4f] focus:outline-none"
                             />
+                            {errors.phone && (
+        <p className="text-red-600 text-sm mt-1">{errors.phone}</p>
+    )}
                         </div>
 
                         <div className="col-span-2">

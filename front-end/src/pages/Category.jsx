@@ -15,7 +15,10 @@ const Category = () => {
     const [maxPrice, setMaxPrice] = useState("");
     const [categoryName, setCategoryName] = useState("");
 
-    // 🟢 Moved outside useEffect so it's accessible globally within the component
+
+    const [currentPage, setCurrentPage] = useState(1);
+    const itemsPerPage = 6;
+
     const fetchAuctionsByCategory = async () => {
         try {
             const res = await fetch(`http://localhost:8081/api/auctions/category/${categoryId}`);
@@ -29,24 +32,22 @@ const Category = () => {
     };
 
     const fetchCategoryName = async () => {
-    try {
-        const res = await fetch(`http://localhost:8081/api/categories`);
-        if (!res.ok) throw new Error("Failed to fetch categories");
-        const data = await res.json();
+        try {
+            const res = await fetch(`http://localhost:8081/api/categories`);
+            if (!res.ok) throw new Error("Failed to fetch categories");
+            const data = await res.json();
 
-        // Find the category by ID (make sure both are numbers)
-        const category = data.find(cat => cat.id === parseInt(categoryId));
-        if (category) {
-            setCategoryName(category.name);
-        } else {
+            const category = data.find(cat => cat.id === parseInt(categoryId));
+            if (category) {
+                setCategoryName(category.name);
+            } else {
+                setCategoryName("Unknown Category");
+            }
+        } catch (err) {
+            console.error("Error fetching category name:", err);
             setCategoryName("Unknown Category");
         }
-    } catch (err) {
-        console.error("Error fetching category name:", err);
-        setCategoryName("Unknown Category");
-    }
-};
-
+    };
 
     useEffect(() => {
         if (categoryId) {
@@ -68,6 +69,21 @@ const Category = () => {
         const matchesPrice = maxPrice === "" || parseFloat(item.startingPrice) <= parseFloat(maxPrice);
         return matchesSearch && matchesPrice;
     });
+
+    // Pagination logic
+    const totalPages = Math.ceil(filteredAuctions.length / itemsPerPage);
+    const paginatedAuctions = filteredAuctions.slice(
+        (currentPage - 1) * itemsPerPage,
+        currentPage * itemsPerPage
+    );
+
+    const goToNextPage = () => {
+        if (currentPage < totalPages) setCurrentPage(prev => prev + 1);
+    };
+
+    const goToPrevPage = () => {
+        if (currentPage > 1) setCurrentPage(prev => prev - 1);
+    };
 
     return (
         <div className="min-h-screen flex flex-col bg-white">
@@ -98,14 +114,14 @@ const Category = () => {
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {filteredAuctions.length > 0 ? (
-                        filteredAuctions.map((item) => (
+                    {paginatedAuctions.length > 0 ? (
+                        paginatedAuctions.map((item) => (
                             <div key={item.id} className="bg-white shadow-lg rounded-lg overflow-hidden border border-gray-200">
                                 {item.image ? (
                                     <img
                                         src={`http://localhost:8081${item.image}`}
                                         alt={item.title}
-                                        className="w-full h-64 object-cover"
+                                        className="w-full h-72 object-cover"
                                     />
                                 ) : (
                                     <div className="w-full h-64 flex items-center justify-center bg-gray-100 text-gray-500">
@@ -130,6 +146,29 @@ const Category = () => {
                         <p className="text-gray-600 col-span-full">No auctions found for this category.</p>
                     )}
                 </div>
+
+                {/* Pagination Controls */}
+                {totalPages > 1 && (
+                    <div className="flex justify-center mt-10 space-x-4">
+                        <button
+                            onClick={goToPrevPage}
+                            disabled={currentPage === 1}
+                            className={`px-4 py-2 rounded ${currentPage === 1 ? "bg-gray-300 cursor-not-allowed" : "bg-[#8c6e4f] text-white hover:bg-[#5e4c3a]"}`}
+                        >
+                            Previous
+                        </button>
+                        <span className="text-[#8c6e4f] font-semibold self-center">
+                            Page {currentPage} of {totalPages}
+                        </span>
+                        <button
+                            onClick={goToNextPage}
+                            disabled={currentPage === totalPages}
+                            className={`px-4 py-2 rounded ${currentPage === totalPages ? "bg-gray-300 cursor-not-allowed" : "bg-[#8c6e4f] text-white hover:bg-[#5e4c3a]"}`}
+                        >
+                            Next
+                        </button>
+                    </div>
+                )}
             </main>
 
             {/* Auth Modal */}
