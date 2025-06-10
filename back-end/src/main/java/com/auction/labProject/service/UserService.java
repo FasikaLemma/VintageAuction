@@ -21,14 +21,14 @@ import java.util.UUID;
 public class UserService {
     private final UserRepository userRepository;
     private final BCryptPasswordEncoder passwordEncoder;
-    private final NotificationService notificationService; // Add this
+    private final NotificationService notificationService;
 
     public UserService(UserRepository userRepository,
                        BCryptPasswordEncoder passwordEncoder,
-                       NotificationService notificationService) { // Add here
+                       NotificationService notificationService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
-        this.notificationService = notificationService; // assign
+        this.notificationService = notificationService;
     }
 
     public List<User> getAllUsers() {
@@ -69,6 +69,13 @@ public class UserService {
     }
 
     public User registerUser(RegisterDTO dto) {
+        if (userRepository.findByPhone(dto.getPhone()).isPresent()) {
+            throw new IllegalArgumentException("Phone number already registered");
+        }
+
+        if (userRepository.findByUsername(dto.getUsername()).isPresent()) {
+            throw new IllegalArgumentException("Username already taken");
+        }
         User user = new User();
         user.setFirstName(dto.getFirstName());
         user.setLastName(dto.getLastName());
@@ -129,6 +136,7 @@ public class UserService {
             userRepository.save(user);
         });
     }
+
 
     public String saveProfilePicture(MultipartFile file) throws IOException {
         String folder = "images";
@@ -198,7 +206,6 @@ public class UserService {
         }
 
 
-        // Save new file
         String filePath = saveProfilePicture(profilePicture);
         user.setProfilePicture(filePath);
 

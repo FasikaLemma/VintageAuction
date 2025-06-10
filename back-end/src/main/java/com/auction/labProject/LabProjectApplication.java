@@ -12,7 +12,6 @@ public class LabProjectApplication {
 	public static void main(String[] args) {
 		SpringApplication.run(LabProjectApplication.class, args);
 	}
-
 }
 
 

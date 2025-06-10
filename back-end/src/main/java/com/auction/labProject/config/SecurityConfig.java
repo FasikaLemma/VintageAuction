@@ -54,6 +54,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/faqs").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/auctions").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/auctions/category/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/verification/**").permitAll()
+
                         .requestMatchers(HttpMethod.GET, "/images/**").permitAll()
 
                         // Swagger and documentation

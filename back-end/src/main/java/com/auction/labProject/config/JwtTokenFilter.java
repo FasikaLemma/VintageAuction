@@ -122,8 +122,10 @@ public class JwtTokenFilter extends OncePerRequestFilter {
         if ("/api/password-resets".equals(path) && method.equalsIgnoreCase("GET")) return true;
         if ("/api/faqs".equals(path) && method.equalsIgnoreCase("GET")) return true;
         if ("/api/auth/request-reset".equals(path) && method.equalsIgnoreCase("GET")) return true;
+        if ("/api/verification/verify".equals(path) && method.equalsIgnoreCase("POST")) return true;
+        if ("/api/verification/send-code".equals(path) && method.equalsIgnoreCase("POST")) return true;
 
-        // Buyer-only endpoints (require filtering and role checks)
+        // Buyer-only endpoints
         if ("/api/bids/user".equals(path) && method.equalsIgnoreCase("GET")) return false;
         if ("/api/bids/place".equals(path) && method.equalsIgnoreCase("POST")) return false;
         if ("/api/payment/initialize".equals(path) && method.equalsIgnoreCase("POST")) return false;

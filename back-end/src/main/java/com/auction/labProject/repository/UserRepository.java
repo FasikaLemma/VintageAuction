@@ -15,6 +15,7 @@ public interface UserRepository extends JpaRepository<User, Integer> {
     Optional<User> findByEmail(String email);
     Optional<User> findByUsername(String username);
 
+    boolean existsByEmail(String email);
 
     // Refresh token methods
     Optional<User> findByRefreshToken(String refreshToken);
@@ -32,5 +33,6 @@ public interface UserRepository extends JpaRepository<User, Integer> {
     Optional<User> findById(Integer userId);
 
     List<User> findByRole(Role role);
+    Optional<User> findByPhone(String phone);
 
 }
