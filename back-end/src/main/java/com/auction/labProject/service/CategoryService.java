@@ -8,6 +8,8 @@ import com.auction.labProject.repository.CategoryRepository;
 import com.auction.labProject.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.CacheEvict;
 
 import java.util.List;
 import java.util.Optional;
@@ -41,6 +43,7 @@ public class CategoryService {
         return category;
     }
 
+    @Cacheable("categories")
     public List<CategoryDTO> getAllCategories() {
         return categoryRepository.findAll()
                 .stream()
@@ -48,6 +51,7 @@ public class CategoryService {
                 .collect(Collectors.toList());
     }
 
+    @CacheEvict(value = "categories", allEntries = true)
     public CategoryDTO createCategory(CategoryDTO categoryDTO) {
         Category category = convertToEntity(categoryDTO);
         Category savedCategory = categoryRepository.save(category);
@@ -58,6 +62,7 @@ public class CategoryService {
         return convertToDTO(savedCategory);
     }
 
+    @CacheEvict(value = "categories", allEntries = true)
     public void deleteCategory(Integer id) {
         Optional<Category> optionalCategory = categoryRepository.findById(id);
         if (optionalCategory.isEmpty()) {

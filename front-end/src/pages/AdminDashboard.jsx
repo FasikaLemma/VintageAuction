@@ -17,13 +17,14 @@ const Auctions = () => {
 
   const accessToken = localStorage.getItem("accessToken");
 
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 6;
+
   const showErrorModal = (title, content) => {
     Modal.error({
       title,
       content,
-      onOk() {
-        
-      },
+      onOk() {},
     });
   };
 
@@ -110,6 +111,10 @@ const Auctions = () => {
     }
   };
 
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [category, maxPrice, searchTerm]);
+
   const filteredAuctions = auctionList.filter((auction) => {
     const categoryMatch =
       category === "All" || auction.categoryName.toLowerCase() === category.toLowerCase();
@@ -121,6 +126,11 @@ const Auctions = () => {
 
     return categoryMatch && priceMatch && searchMatch;
   });
+
+  const indexOfLastItem = currentPage * itemsPerPage;
+  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+  const currentAuctions = filteredAuctions.slice(indexOfFirstItem, indexOfLastItem);
+  const totalPages = Math.ceil(filteredAuctions.length / itemsPerPage);
 
   return (
     <div className="flex flex-col min-h-screen bg-white">
@@ -163,62 +173,98 @@ const Auctions = () => {
           {loading ? (
             <p className="text-center text-gray-600">Loading auctions...</p>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 px-6">
-              {filteredAuctions.length > 0 ? (
-                filteredAuctions.map((auction) => {
-                  const isAuctionEnded = new Date(auction.endTime) < new Date();
-                  const auctionStatus = isAuctionEnded ? "Ended" : "Active";
+            <>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-8 px-6">
+                {currentAuctions.length > 0 ? (
+                  currentAuctions.map((auction) => {
+                    const isAuctionEnded = new Date(auction.endTime) < new Date();
+                    const auctionStatus = isAuctionEnded ? "Ended" : "Active";
 
-                  return (
-                    <div
-                      key={auction.id}
-                      className="bg-white shadow-lg rounded-lg overflow-hidden border border-gray-200 hover:scale-105 transition-transform duration-300"
-                    >
-                      <img
-                        src={`http://localhost:8081${auction.image}`}
-                        alt={auction.title}
-                        className="w-full h-48 object-cover"
-                      />
-                      <div className="p-6 text-center">
-                        <h3 className="text-lg font-bold text-[#8c6e4f] mb-2">{auction.title}</h3>
-                        <p className="text-[#69513a] text-sm font-bold">{auction.categoryName}</p>
-                        <p className="text-gray-700">{auction.category}</p>
-                        <p className="text-gray-600 mt-2 text-sm italic">
-                          {auction.description?.substring(0, 100)}...
-                        </p>
-                        <p className="text-[#8c6e4f] text-lg font-bold">{auction.startingPrice} ETB</p>
-                        <p className="text-sm text-gray-500">
-                          Ends: {new Date(auction.endTime).toLocaleString()}
-                        </p>
-                        <p
-                          className={`text-lg font-semibold ${
-                            auctionStatus === "Active" ? "text-green-600" : "text-red-600"
-                          }`}
-                        >
-                          Status: {auctionStatus}
-                        </p>
-                        <div className="flex justify-center gap-3 mt-4">
-                          <Link
-                            to={`/update-auction/${auction.id}`}
-                            className="bg-[#8c6e4f] text-white px-4 py-2 rounded hover:bg-[#5e4c3a]"
+                    return (
+                      <div
+                        key={auction.id}
+                        className="bg-white shadow-lg rounded-lg overflow-hidden border border-gray-200 hover:scale-100 transition-transform duration-300"
+                      >
+                        <img
+                          src={`http://localhost:8081${auction.image}`}
+                          alt={auction.title}
+                          className="w-full h-72 object-cover"
+                        />
+                        <div className="p-6 text-center">
+                          <h3 className="text-lg font-bold text-[#8c6e4f] mb-2">{auction.title}</h3>
+                          <p className="text-[#69513a] text-sm font-bold">{auction.categoryName}</p>
+                          <p className="text-gray-700">{auction.category}</p>
+                          <p className="text-gray-600 mt-2 text-sm italic">
+                            {auction.description?.substring(0, 100)}...
+                          </p>
+                          <p className="text-[#8c6e4f] text-lg font-bold">{auction.startingPrice} ETB</p>
+                          <p className="text-sm text-gray-500">
+                            Ends: {new Date(auction.endTime).toLocaleString()}
+                          </p>
+                          <p
+                            className={`text-lg font-semibold ${
+                              auctionStatus === "Active" ? "text-green-600" : "text-red-600"
+                            }`}
                           >
-                            Update
-                          </Link>
-                          <button
-                            onClick={() => confirmDelete(auction)}
-                            className="bg-[#a67c52] text-white px-4 py-2 rounded hover:bg-[#b69a6b]"
-                          >
-                            Delete
-                          </button>
+                            Status: {auctionStatus}
+                          </p>
+                          <div className="flex justify-center gap-3 mt-4">
+                            <Link
+                              to={`/update-auction/${auction.id}`}
+                              className="bg-[#8c6e4f] text-white px-4 py-2 rounded hover:bg-[#5e4c3a]"
+                            >
+                              Update
+                            </Link>
+                            <button
+                              onClick={() => confirmDelete(auction)}
+                              className="bg-[#a67c52] text-white px-4 py-2 rounded hover:bg-[#b69a6b]"
+                            >
+                              Delete
+                            </button>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  );
-                })
-              ) : (
-                <p className="text-center text-gray-600">No auctions found.</p>
+                    );
+                  })
+                ) : (
+                  <p className="text-center text-gray-600">No auctions found.</p>
+                )}
+              </div>
+
+              {totalPages > 1 && (
+                <div className="flex justify-center mt-6 space-x-2">
+                  <button
+                    onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
+                    disabled={currentPage === 1}
+                    className="px-3 py-1 rounded border border-[#8c6e4f] text-[#8c6e4f] hover:bg-[#5e4c3a] hover:text-white disabled:opacity-50"
+                  >
+                    Prev
+                  </button>
+
+                  {[...Array(totalPages).keys()].map((page) => (
+                    <button
+                      key={page + 1}
+                      onClick={() => setCurrentPage(page + 1)}
+                      className={`px-3 py-1 rounded border ${
+                        currentPage === page + 1
+                          ? "bg-[#8c6e4f] text-white"
+                          : "bg-white text-[#8c6e4f] border-[#8c6e4f]"
+                      } hover:bg-[#5e4c3a] hover:text-white`}
+                    >
+                      {page + 1}
+                    </button>
+                  ))}
+
+                  <button
+                    onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
+                    disabled={currentPage === totalPages}
+                    className="px-3 py-1 rounded border border-[#8c6e4f] text-[#8c6e4f] hover:bg-[#5e4c3a] hover:text-white disabled:opacity-50"
+                  >
+                    Next
+                  </button>
+                </div>
               )}
-            </div>
+            </>
           )}
         </div>
       </main>
