@@ -134,7 +134,6 @@ public class BidService {
         return dto;
     }
 
-    @Cacheable(value = "userBidSummaryCache", key = "#userId")
     public List<BidDTO> getBidsWithAuctionDetailsByUserId(Integer userId) {
         List<Bid> userBids = bidRepository.findByUserIdOrderByBidTimeDesc(userId);
 

@@ -105,16 +105,31 @@ public class UserService {
     }
 
     public User updateProfile(User user, String username, String firstName, String lastName, String email, String phone, String address, String profilePicture) throws IOException {
-        if (username != null && !username.isBlank()) user.setUsername(username);
+        if (username != null && !username.isBlank()) {
+            Optional<User> existingUser = userRepository.findByUsername(username);
+            if (existingUser.isPresent() && !existingUser.get().getId().equals(user.getId())) {
+                throw new IllegalArgumentException("Username is already taken");
+            }
+            user.setUsername(username);
+        }
+
+        if (phone != null && !phone.isBlank()) {
+            Optional<User> existingUser = userRepository.findByPhone(phone);
+            if (existingUser.isPresent() && !existingUser.get().getId().equals(user.getId())) {
+                throw new IllegalArgumentException("Phone number is already registered");
+            }
+            user.setPhone(phone);
+        }
+
         if (firstName != null && !firstName.isBlank()) user.setFirstName(firstName);
         if (lastName != null && !lastName.isBlank()) user.setLastName(lastName);
         if (email != null && !email.isBlank()) user.setEmail(email);
-        if (phone != null && !phone.isBlank()) user.setPhone(phone);
         if (address != null && !address.isBlank()) user.setAddress(address);
         if (profilePicture != null && !profilePicture.isBlank()) user.setProfilePicture(profilePicture);
 
         return userRepository.save(user);
     }
+
 
 
     public Optional<User> findByRefreshToken(String refreshToken) {
