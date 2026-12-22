@@ -68,3 +68,8 @@ yarn-error.log*
 
 ### VS Code ###
 .vscode/
+
+### Local files ###
+.env
+.env.*
+log.txt
